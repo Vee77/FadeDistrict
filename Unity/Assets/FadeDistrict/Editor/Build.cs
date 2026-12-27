@@ -92,6 +92,22 @@ namespace FadeDistrict.EditorTools
             if (report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
         }
 
+        /// <summary>Writes the Xcode project. A Mac compiles it; signing happens later on the PC.</summary>
+        public static void ExportIOS()
+        {
+            Setup();
+            PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.iOS, "com.fadedistrict.barber");
+            PlayerSettings.iOS.sdkVersion = iOSSdkVersion.DeviceSDK;
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = "../Builds/iOS",
+                target = BuildTarget.iOS
+            });
+            Debug.Log($"FDBUILD {report.summary.result} errors={report.summary.totalErrors}");
+            if (report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+
         static Texture2D Texture(string file, bool alpha)
         {
             var path = $"{Root}/Art/Head/{file}";

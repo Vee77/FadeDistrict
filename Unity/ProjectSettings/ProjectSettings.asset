@@ -184,7 +184,7 @@ PlayerSettings:
   applicationIdentifier:
     Android: com.UnityTechnologies.URPBlank
     Standalone: com.Unity-Technologies.URP-Blank
-    iPhone: com.Unity-Technologies.URP-Blank
+    iPhone: com.fadedistrict.barber
   buildNumber:
     Standalone: 0
     VisionOS: 0

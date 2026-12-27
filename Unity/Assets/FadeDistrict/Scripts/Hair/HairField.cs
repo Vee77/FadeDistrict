@@ -1,0 +1,252 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace FadeDistrict
+{
+    /// <summary>One press of the blade against the head. All vectors are in head space, metres.</summary>
+    public struct CutStamp
+    {
+        public Vector3 centre, normal, across, along;
+        public float halfWidth, halfDepth, length;
+    }
+
+    /// <summary>
+    /// The haircut itself: hair length for every cell of the scalp map. This is the only source of truth.
+    /// It has no knowledge of rendering or input.
+    /// </summary>
+    public class HairField
+    {
+        public const int Size = 1024;
+        const int Tile = 32, Tiles = Size / Tile;
+        const float EdgeSoft = 0.0028f;   // the rounded sides of a guard
+        const float EdgeLift = 0.0016f;   // extra length left at the very side of the blade
+        const int UndoLimit = 40;
+
+        public readonly float[] Length = new float[Size * Size];
+        public readonly float[] Density = new float[Size * Size];
+        readonly float[] _initial = new float[Size * Size];
+        readonly Vector3[] _pos = new Vector3[Size * Size];
+        readonly Vector3[] _nrm = new Vector3[Size * Size];
+        readonly Vector3[] _tileCentre = new Vector3[Tiles * Tiles];
+        readonly float[] _tileRadius = new float[Tiles * Tiles];
+
+        readonly struct Change
+        {
+            public readonly int index; public readonly float before;
+            public Change(int i, float b) { index = i; before = b; }
+        }
+
+        readonly List<List<Change>> _undo = new();
+        List<Change> _stroke;
+        readonly int[] _strokeMark = new int[Size * Size];
+        int _strokeId;
+
+        /// <summary>Rows changed since the renderer last uploaded (min > max means none).</summary>
+        public int DirtyMin = Size, DirtyMax = -1;
+        public int UndoDepth => _undo.Count;
+
+        public HairField(HeadData head)
+        {
+            Rasterise(head);
+            for (int i = 0; i < Length.Length; i++)
+            {
+                if (Density[i] <= 0f) continue;
+                _initial[i] = InitialLength(_pos[i]);
+                Length[i] = _initial[i];
+            }
+            BuildTiles();
+            MarkAll();
+
+        }
+
+        /// <summary>A grown-out cut: a little shorter at the sides, longer on top.</summary>
+        static float InitialLength(Vector3 p)
+        {
+            float up = Mathf.InverseLerp(0.02f, 0.085f, p.y);
+            return Mathf.Lerp(0.030f, 0.042f, Mathf.SmoothStep(0f, 1f, up));
+        }
+
+        void Rasterise(HeadData head)
+        {
+            var skin = head.Skin;
+            var radius = new float[Size * Size];
+            for (int i = 0; i < radius.Length; i++) radius[i] = float.MaxValue;
+
+            var t = skin.triangles;
+            for (int f = 0; f < t.Length; f += 3)
+            {
+                Vector3 a = skin.positions[t[f]], b = skin.positions[t[f + 1]], c = skin.positions[t[f + 2]];
+                if (Mathf.Max(a.y, Mathf.Max(b.y, c.y)) < head.eyeY - 0.075f) continue;
+                // Under the chin is nearly straight below the centre, where the projection blows up
+                // into huge triangles that would paint over the crown.
+                if (!ScalpMap.Contains(a) || !ScalpMap.Contains(b) || !ScalpMap.Contains(c)) continue;
+                Vector3 na = skin.normals[t[f]], nb = skin.normals[t[f + 1]], nc = skin.normals[t[f + 2]];
+                if (Vector3.Dot(na + nb + nc, a + b + c) <= 0f) continue;   // inside surfaces (mouth, ear canal)
+
+                Vector2 ua = ScalpMap.Uv(a) * Size, ub = ScalpMap.Uv(b) * Size, uc = ScalpMap.Uv(c) * Size;
+                float area = (ub.x - ua.x) * (uc.y - ua.y) - (uc.x - ua.x) * (ub.y - ua.y);
+                if (Mathf.Abs(area) < 1e-6f) continue;
+
+                int x0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(ua.x, Mathf.Min(ub.x, uc.x)) - 1));
+                int x1 = Mathf.Min(Size - 1, Mathf.CeilToInt(Mathf.Max(ua.x, Mathf.Max(ub.x, uc.x)) + 1));
+                int y0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(ua.y, Mathf.Min(ub.y, uc.y)) - 1));
+                int y1 = Mathf.Min(Size - 1, Mathf.CeilToInt(Mathf.Max(ua.y, Mathf.Max(ub.y, uc.y)) + 1));
+                for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    float px = x + 0.5f, py = y + 0.5f;
+                    float wa = ((ub.x - px) * (uc.y - py) - (uc.x - px) * (ub.y - py)) / area;
+                    float wb = ((uc.x - px) * (ua.y - py) - (ua.x - px) * (uc.y - py)) / area;
+                    float wc = 1f - wa - wb;
+                    const float slack = -0.02f;   // overlap neighbours so no cell is missed
+                    if (wa < slack || wb < slack || wc < slack) continue;
+                    Vector3 p = a * wa + b * wb + c * wc;
+                    float r = p.magnitude;
+                    int i = y * Size + x;
+                    if (r >= radius[i]) continue;   // keep the skull, not the ear in front of it
+                    radius[i] = r;
+                    _pos[i] = p;
+                    _nrm[i] = (na * wa + nb * wb + nc * wc).normalized;
+                    Density[i] = ScalpMap.Density(p, head.eyeY);
+                }
+            }
+        }
+
+        void BuildTiles()
+        {
+            for (int ty = 0; ty < Tiles; ty++)
+            for (int tx = 0; tx < Tiles; tx++)
+            {
+                Vector3 min = Vector3.positiveInfinity, max = Vector3.negativeInfinity;
+                for (int y = ty * Tile; y < (ty + 1) * Tile; y++)
+                for (int x = tx * Tile; x < (tx + 1) * Tile; x++)
+                {
+                    int i = y * Size + x;
+                    if (Density[i] <= 0f) continue;
+                    min = Vector3.Min(min, _pos[i]);
+                    max = Vector3.Max(max, _pos[i]);
+                }
+                int t = ty * Tiles + tx;
+                if (min.x > max.x) { _tileRadius[t] = -1f; continue; }
+                _tileCentre[t] = (min + max) * 0.5f;
+                _tileRadius[t] = (max - min).magnitude * 0.5f;
+            }
+        }
+
+        public void BeginStroke()
+        {
+            EndStroke();
+            _stroke = new List<Change>(4096);
+            _strokeId++;
+        }
+
+        public void EndStroke()
+        {
+            if (_stroke == null) return;
+            if (_stroke.Count > 0)
+            {
+                _undo.Add(_stroke);
+                if (_undo.Count > UndoLimit) _undo.RemoveAt(0);
+            }
+            _stroke = null;
+        }
+
+        /// <summary>Throws away the stroke in progress (used when a touch turns out to be a camera gesture).</summary>
+        public void CancelStroke()
+        {
+            if (_stroke == null) return;
+            Restore(_stroke);
+            _stroke = null;
+        }
+
+        public bool Undo()
+        {
+            EndStroke();
+            if (_undo.Count == 0) return false;
+            Restore(_undo[_undo.Count - 1]);
+            _undo.RemoveAt(_undo.Count - 1);
+            return true;
+        }
+
+        public void ResetHaircut()
+        {
+            BeginStroke();          // so Reset itself can be undone
+            for (int i = 0; i < Length.Length; i++)
+            {
+                if (Length[i] == _initial[i]) continue;
+                _stroke.Add(new Change(i, Length[i]));
+                Length[i] = _initial[i];
+            }
+            EndStroke();
+            MarkAll();
+        }
+
+        /// <summary>
+        /// Shortens hair under the blade. Never lengthens anything.
+        /// Returns how many cells were shortened; 'where' is one of them (for falling hair).
+        /// </summary>
+        public int Apply(in CutStamp s, out Vector3 where, out float removed)
+        {
+            where = s.centre;
+            removed = 0f;
+            int count = 0;
+            float reach = Mathf.Sqrt(s.halfWidth * s.halfWidth + s.halfDepth * s.halfDepth) + 0.004f;
+            float round = Mathf.Min(0.004f, Mathf.Min(s.halfWidth, s.halfDepth));
+
+            for (int t = 0; t < _tileRadius.Length; t++)
+            {
+                if (_tileRadius[t] < 0f) continue;
+                float max = reach + _tileRadius[t];
+                if ((_tileCentre[t] - s.centre).sqrMagnitude > max * max) continue;
+
+                int tx = t % Tiles, ty = t / Tiles;
+                for (int y = ty * Tile; y < (ty + 1) * Tile; y++)
+                for (int x = tx * Tile; x < (tx + 1) * Tile; x++)
+                {
+                    int i = y * Size + x;
+                    if (Density[i] <= 0f || Length[i] <= s.length) continue;
+                    Vector3 d = _pos[i] - s.centre;
+                    float w = Vector3.Dot(d, s.normal);
+                    if (w > 0.018f || w < -0.018f) continue;           // the blade is flat: it cannot reach round the head
+                    if (Vector3.Dot(_nrm[i], s.normal) < 0.4f) continue;
+
+                    float qx = Mathf.Max(Mathf.Abs(Vector3.Dot(d, s.across)) - (s.halfWidth - round), 0f);
+                    float qy = Mathf.Max(Mathf.Abs(Vector3.Dot(d, s.along)) - (s.halfDepth - round), 0f);
+                    float sd = Mathf.Sqrt(qx * qx + qy * qy) - round;
+                    if (sd > 0f) continue;
+
+                    float edge = Mathf.Clamp01(1f + sd / EdgeSoft);
+                    float target = s.length + edge * edge * EdgeLift;
+                    float old = Length[i];
+                    if (old <= target) continue;
+
+                    if (_stroke != null && _strokeMark[i] != _strokeId)
+                    {
+                        _strokeMark[i] = _strokeId;
+                        _stroke.Add(new Change(i, old));
+                    }
+                    Length[i] = target;
+                    removed += (old - target) * Density[i];
+                    if (count++ % 97 == 0) where = _pos[i];
+                    if (y < DirtyMin) DirtyMin = y;
+                    if (y > DirtyMax) DirtyMax = y;
+                }
+            }
+            return count;
+        }
+
+        void Restore(List<Change> changes)
+        {
+            foreach (var c in changes)
+            {
+                Length[c.index] = c.before;
+                int y = c.index / Size;
+                if (y < DirtyMin) DirtyMin = y;
+                if (y > DirtyMax) DirtyMax = y;
+            }
+        }
+
+        void MarkAll() { DirtyMin = 0; DirtyMax = Size - 1; }
+        public void ClearDirty() { DirtyMin = Size; DirtyMax = -1; }
+    }
+}

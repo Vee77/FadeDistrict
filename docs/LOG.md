@@ -1,0 +1,36 @@
+# Decisions and work log
+
+## Decisions
+| Date | Decision | Reason |
+| --- | --- | --- |
+| 2026-12-27 | Unity 6000.7.1f1 with URP 17 (already installed) | Matches the brief; no new install. |
+| 2026-12-27 | MPFB / MakeHuman CC0 head | Free for commercial use, on disk, rebuildable by script. |
+| 2026-12-27 | Length map in a single top-down scalp projection is the source of truth | No seams, independent of render quality, easy to save and score. |
+| 2026-12-27 | Cut tests run in 3D, not in map space | No stretching near neck and ears. |
+| 2026-12-27 | GPU strands reading a structured buffer, plus scalp shading | Cutting costs a partial buffer upload; no mesh rebuilds. |
+| 2026-12-27 | Own small shaders for skin, hair and everything else | Predictable mobile cost; key light from URP, fill and rim as constants. |
+| 2026-12-27 | Scoop is a toggle whose effect grows with upward travel | Blending stays the player's skill; nothing auto-corrects. |
+
+## Work log
+### 2026-12-27
+- Environment check: Unity 6000.7.1f1 (Windows and WebGL support only), Blender 5.3 with MPFB, Ryzen 5 5600, RX 7800 XT, 32 GB.
+- Project, Git (with LFS), design documents.
+- Head export, length field, undo, strand and scalp rendering, clipper with 11 guards and 3 lever positions, scoop, precision, mouse and touch gestures, practice interface, synthesised clipper sound, falling hair, iOS haptic hook, performance overlay.
+- Automated test: scripted mid fade, cutting-rule checks, simulated touch and mouse.
+- Bug fixed: triangles under the chin unwrapped across the whole map and removed hair from the crown.
+
+## Measured (Windows, RX 7800 XT, 1688x780)
+- About 0.8 ms a frame with about 118,000 strands drawn.
+- A full-length stroke costs about 33 ms of cutting in total, spread across the frames of the drag (worst, long top strokes: 117 ms).
+
+## Not yet verified
+- Anything on an iPhone: frame rate, memory, touch feel, finger offset, button sizes, sound, haptics. Needs the iOS module and a cloud build.
+- How it feels in a person's hand. Tests use scripted and simulated input.
+- Low and high fades: the same tools allow them, but only a mid fade has been scripted and looked at.
+
+## Known weaknesses
+- A faint line can remain at the very shortest step (skin to ½) unless blended with care.
+- Grown-out hair on top (42 mm) looks soft and fluffy; long styles need clumped strands or cards.
+- The clipper model is a placeholder and hides some of the area below the blade.
+- Face realism is limited by the free skin texture and eyes; see `ASSETS.md`.
+- Cutting runs on the main thread; move to Unity Jobs before the phone pass if it stutters.

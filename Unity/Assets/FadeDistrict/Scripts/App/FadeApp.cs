@@ -1,0 +1,212 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace FadeDistrict
+{
+    /// <summary>Builds the practice station at start-up and ties the parts together.</summary>
+    public class FadeApp : MonoBehaviour
+    {
+        [Header("Set by Editor/Build.cs")]
+        public TextAsset headBytes;
+        public Material skinMaterial, hairMaterial, eyeMaterial, browMaterial, lashMaterial, capeMaterial, backdropMaterial,
+                        metalMaterial, clippingMaterial;
+        public VolumeProfile volume;
+
+        public HeadData Head { get; private set; }
+        public HairField Field { get; private set; }
+        public HairRenderer Hair { get; private set; }
+        public ClipperTool Clipper { get; private set; }
+        public OrbitCamera Orbit { get; private set; }
+        public MeshCollider HeadCollider { get; private set; }
+        public Feedback Feedback { get; private set; }
+        public InputController Controls { get; private set; }
+        public float LastStampMs { get; private set; }
+
+        public bool ShowLengthMap;
+        public bool LeftHanded;
+
+        Light _key;
+        Transform _clipperModel;
+
+        public static int DefaultStrandCount => Application.isMobilePlatform ? 70000 : 130000;
+
+        void Awake()
+        {
+            Application.targetFrameRate = 60;
+            QualitySettings.vSyncCount = 0;
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;
+
+            Head = HeadData.Load(headBytes.bytes);
+            Field = new HairField(Head);
+            Clipper = new ClipperTool(Field);
+            Hair = new HairRenderer(Field, Head, hairMaterial, DefaultStrandCount);
+
+            BuildHead();
+            BuildCape();
+            BuildStudio();
+            _clipperModel = ClipperModel.Build(metalMaterial);
+
+            Feedback = gameObject.AddComponent<Feedback>();
+            Feedback.Init(clippingMaterial);
+            Controls = gameObject.AddComponent<InputController>();
+            Controls.Init(this);
+            gameObject.AddComponent<PracticeUI>().Init(this);
+            AutoTest.AttachIfRequested(this);
+        }
+
+        void BuildHead()
+        {
+            var materials = new[] { skinMaterial, eyeMaterial, browMaterial, lashMaterial };
+            for (int i = 0; i < Head.parts.Length; i++)
+            {
+                var go = new GameObject(Head.parts[i].name);
+                var mesh = Head.parts[i].ToMesh();
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var r = go.AddComponent<MeshRenderer>();
+                r.sharedMaterial = materials[i];
+                if (i > 1) r.shadowCastingMode = ShadowCastingMode.Off;
+                if (i == 0)
+                {
+                    HeadCollider = go.AddComponent<MeshCollider>();
+                    HeadCollider.sharedMesh = mesh;
+                }
+            }
+        }
+
+        /// <summary>A barber's cape from the neck down, which also hides where the bust ends.</summary>
+        void BuildCape()
+        {
+            // find the neck
+            float neckY = Head.eyeY - 0.142f;
+            Vector3 min = Vector3.positiveInfinity, max = Vector3.negativeInfinity;
+            foreach (var p in Head.Skin.positions)
+                if (Mathf.Abs(p.y - neckY) < 0.006f && Mathf.Abs(p.x) < 0.09f) { min = Vector3.Min(min, p); max = Vector3.Max(max, p); }
+            Vector3 c = (min + max) * 0.5f;
+            float rx = (max.x - min.x) * 0.5f + 0.004f, rz = (max.z - min.z) * 0.5f + 0.004f;
+
+            // height relative to the neck, half width, half depth, centre shift back
+            var rings = new[]
+            {
+                new Vector4(0.012f, rx, rz, 0f), new Vector4(0.000f, rx + 0.006f, rz + 0.006f, 0f),
+                new Vector4(-0.028f, rx + 0.078f, rz + 0.048f, 0.006f), new Vector4(-0.055f, 0.215f, 0.128f, 0.012f),
+                new Vector4(-0.095f, 0.285f, 0.160f, 0.014f), new Vector4(-0.160f, 0.310f, 0.185f, 0.012f),
+                new Vector4(-0.320f, 0.360f, 0.225f, 0.012f)
+            };
+            const int sides = 96;
+            var verts = new Vector3[rings.Length * (sides + 1)];
+            var uvs = new Vector2[verts.Length];
+            var tris = new System.Collections.Generic.List<int>();
+            for (int r = 0; r < rings.Length; r++)
+            for (int s = 0; s <= sides; s++)
+            {
+                float a = s / (float)sides * Mathf.PI * 2f;
+                float fold = 1f + (Mathf.Sin(a * 13f + 0.7f) * 0.035f + Mathf.Sin(a * 29f) * 0.012f) * Mathf.Clamp01(r / 3f);
+                int i = r * (sides + 1) + s;
+                verts[i] = new Vector3(c.x + Mathf.Sin(a) * rings[r].y * fold, neckY + rings[r].x,
+                                       c.z + rings[r].w - Mathf.Cos(a) * rings[r].z * fold);
+                if (r == 0 || s == 0) continue;
+                int p = i - (sides + 1);
+                tris.AddRange(new[] { p - 1, p, i, p - 1, i, i - 1 });
+            }
+            var mesh = new Mesh { name = "cape", vertices = verts, uv = uvs, triangles = tris.ToArray() };
+            mesh.RecalculateNormals();
+            var go = new GameObject("cape");
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = capeMaterial;
+        }
+
+        void BuildStudio()
+        {
+            var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
+            var cam = camGo.AddComponent<Camera>();
+            cam.nearClipPlane = 0.03f;
+            cam.farClipPlane = 12f;
+            cam.fieldOfView = 28f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.055f, 0.050f, 0.047f);
+            cam.allowMSAA = true;
+            var data = cam.GetUniversalAdditionalCameraData();
+            data.renderPostProcessing = true;
+            camGo.AddComponent<AudioListener>();
+            Orbit = camGo.AddComponent<OrbitCamera>();
+
+            _key = new GameObject("key light").AddComponent<Light>();
+            _key.type = LightType.Directional;
+            _key.color = new Color(1f, 0.91f, 0.80f);
+            _key.intensity = 1.25f;
+            _key.shadows = LightShadows.Soft;
+            _key.shadowStrength = 0.85f;
+            _key.shadowBias = 0.02f;
+            _key.shadowNormalBias = 0.25f;
+
+            if (volume)
+            {
+                var v = new GameObject("post").AddComponent<Volume>();
+                v.isGlobal = true;
+                v.sharedProfile = volume;
+            }
+
+            // dark wall behind the chair; it turns with the camera so it is always behind the head
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Destroy(wall.GetComponent<Collider>());
+            wall.name = "backdrop";
+            wall.transform.SetParent(camGo.transform, false);
+            wall.transform.localPosition = new Vector3(0, 0, 3f);
+            wall.transform.localScale = new Vector3(4.6f, 2.6f, 1f);
+            var wr = wall.GetComponent<MeshRenderer>();
+            wr.sharedMaterial = backdropMaterial;
+            wr.shadowCastingMode = ShadowCastingMode.Off;
+
+            Shader.SetGlobalColor("_FDHairColor", new Color(0.082f, 0.054f, 0.036f));
+            Shader.SetGlobalColor("_FDAmbientUp", new Color(0.46f, 0.43f, 0.42f));
+            Shader.SetGlobalColor("_FDAmbientDown", new Color(0.24f, 0.20f, 0.18f));
+        }
+
+        void LateUpdate()
+        {
+            // The key light and the fill follow the barber around, so the side being cut is always readable.
+            var turn = Quaternion.Euler(0f, Orbit.Yaw, 0f);
+            _key.transform.rotation = turn * Quaternion.Euler(38f, 34f, 0f);
+            Shader.SetGlobalVector("_FDFillDir", turn * new Vector3(-0.85f, 0.10f, -0.5f).normalized);
+            Shader.SetGlobalColor("_FDFillColor", new Color(0.33f, 0.37f, 0.46f));
+            Shader.SetGlobalVector("_FDRimDir", turn * new Vector3(-0.5f, 0.45f, 0.74f).normalized);
+            Shader.SetGlobalColor("_FDRimColor", new Color(0.85f, 0.66f, 0.45f));
+            Shader.SetGlobalFloat("_FDShowMap", ShowLengthMap ? 1f : 0f);
+
+            UpdateBrushVisuals();
+            Hair.Upload();
+            Hair.Draw(Orbit.Camera);
+
+            float removed = Clipper.ConsumeRemoved(out var where);
+            Feedback.Tick(removed, where, Clipper.Normal, Clipper.IsDown);
+        }
+
+        void UpdateBrushVisuals()
+        {
+            bool show = Controls.ShowCursor;
+            var s = Clipper.Settings;
+            Vector3 p = Clipper.Position, n = Clipper.Normal, a = Clipper.Across, l = Clipper.Along;
+            Shader.SetGlobalVector("_FDBrushPos", new Vector4(p.x, p.y, p.z, show ? 1 : 0));
+            Shader.SetGlobalVector("_FDBrushNormal", n);
+            Shader.SetGlobalVector("_FDBrushAcross", new Vector4(a.x, a.y, a.z, s.HalfWidth));
+            Shader.SetGlobalVector("_FDBrushAlong", new Vector4(l.x, l.y, l.z, s.HalfDepth));
+            _clipperModel.gameObject.SetActive(show && !ShowLengthMap);
+            if (show)
+            {
+                _clipperModel.SetPositionAndRotation(p + n * (s.LengthMm * 0.001f + 0.002f), Quaternion.LookRotation(n, l));
+                _clipperModel.localScale = new Vector3(s.precision ? 0.45f : 1f, 1f, 1f);
+            }
+        }
+
+        /// <summary>Drag with timing, for the performance overlay.</summary>
+        public void Cut(Vector3 point, Vector3 normal)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            Clipper.Drag(point, normal);
+            LastStampMs = (float)sw.Elapsed.TotalMilliseconds;
+        }
+
+        void OnDestroy() => Hair?.Dispose();
+    }
+}

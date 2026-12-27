@@ -1,0 +1,292 @@
+using System;
+using System.Collections;
+using System.Diagnostics;
+using System.IO;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.UI;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
+
+namespace FadeDistrict
+{
+    /// <summary>
+    /// Run a build with "-autotest folder": cuts a mid fade with the same strokes a player would make,
+    /// saves screenshots, checks the cutting rules and timings, then quits.
+    /// </summary>
+    public class AutoTest : MonoBehaviour
+    {
+        public static bool Running { get; private set; }
+        public static bool DrivingInput { get; private set; }
+        FadeApp _app;
+        string _dir;
+        readonly System.Text.StringBuilder _report = new();
+        double _cutMs, _worstStrokeMs;
+        int _strokes;
+
+        public static void AttachIfRequested(FadeApp app)
+        {
+            var args = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(args, "-autotest");
+            if (i < 0 || i + 1 >= args.Length) return;
+            Running = true;
+            var t = app.gameObject.AddComponent<AutoTest>();
+            t._app = app;
+            t._dir = args[i + 1];
+        }
+
+        IEnumerator Start()
+        {
+            Application.runInBackground = true;
+            Directory.CreateDirectory(_dir);
+            yield return new WaitForSeconds(1.5f);
+
+            yield return Shots("0_start");
+
+            var field = _app.Field;
+            var before = (float[])field.Length.Clone();
+
+            // A mid fade, worked the way a barber would: longest guard first, then shorter and lower.
+            var s = _app.Clipper.Settings;
+            float eye = _app.Head.eyeY;
+            Set(s, 7, Lever.Closed, false);                 // guard 5: take the whole head down
+            Sides(-0.080f, 0.060f); Top();
+            Set(s, 4, Lever.Closed, false);                 // guard 2 sides
+            Sides(-0.080f, 0.050f);
+            yield return Shots("1_guard2_line");
+            Set(s, 2, Lever.Closed, false);                 // guard 1
+            Sides(-0.080f, 0.031f);
+            Set(s, 1, Lever.Closed, false);                 // guard 0.5
+            Sides(-0.080f, 0.018f);
+            Set(s, 0, Lever.Closed, false);                 // skin
+            Sides(-0.080f, 0.006f);
+            yield return Shots("2_unblended");
+
+            // Blend each line away: the same setting as the shorter side of the line, flicked up through it.
+            Set(s, 0, Lever.Closed, true); Sides(0.002f, 0.022f);
+            Set(s, 1, Lever.Closed, true); Sides(0.014f, 0.036f);
+            Set(s, 2, Lever.Closed, true); Sides(0.027f, 0.056f);
+            Set(s, 4, Lever.Closed, true); Sides(0.046f, 0.090f);
+            yield return Shots("3_mid_fade");
+            _app.ShowLengthMap = true;
+            yield return Shots("4_length_map");
+            _app.ShowLengthMap = false;
+
+            // rules
+            int longer = 0, changed = 0;
+            for (int i = 0; i < before.Length; i++)
+            {
+                if (field.Length[i] > before[i] + 1e-7f) longer++;
+                if (field.Length[i] < before[i] - 1e-7f) changed++;
+            }
+            Check("no hair got longer", longer == 0, longer + " cells");
+            Check("hair was cut", changed > 100000, changed + " cells");
+
+            var snapshot = (float[])field.Length.Clone();
+            field.BeginStroke();
+            field.Apply(new CutStamp { centre = new Vector3(0, field == null ? 0 : _app.Head.topY, 0), normal = Vector3.up, across = Vector3.right, along = Vector3.forward, halfWidth = 0.03f, halfDepth = 0.03f, length = 0.001f }, out _, out _);
+            field.EndStroke();
+            Check("test stroke cut something", !Same(snapshot, field.Length), "");
+            field.Undo();
+            Check("undo restores exactly", Same(snapshot, field.Length), "");
+
+            Set(s, 10, Lever.Open, false); Sides(-0.080f, 0.060f);
+            Check("a longer guard cannot regrow hair", Same(snapshot, field.Length), "");
+
+            // frame time with the finished cut, uncapped
+            Application.targetFrameRate = -1;
+            yield return new WaitForSeconds(0.5f);
+            int frames = 0; float time = 0f;
+            while (time < 3f) { yield return null; time += Time.unscaledDeltaTime; frames++; _app.Orbit.Yaw += 40f * Time.unscaledDeltaTime; }
+            _report.AppendLine($"frame time {time / frames * 1000f:0.00} ms at {Screen.width}x{Screen.height}, {_app.Hair.DrawnStrands} strands drawn, {SystemInfo.graphicsDeviceName}");
+            _report.AppendLine($"cutting: {_strokes} strokes, {_cutMs / _strokes:0.00} ms per stroke, worst {_worstStrokeMs:0.0} ms");
+
+            field.ResetHaircut();
+            Check("reset restores the start", Same(before, field.Length), "");
+            field.Undo();
+            Check("reset can be undone", Same(snapshot, field.Length), "");
+            field.ResetHaircut();
+
+            yield return Controls();
+            File.WriteAllText(Path.Combine(_dir, "report.txt"), _report.ToString());
+            Application.Quit();
+        }
+
+        // ---- the real controls, driven by simulated fingers and mouse ----
+
+        Touchscreen _screen;
+
+        void Finger(int id, TouchPhase phase, Vector2 at) =>
+            InputSystem.QueueStateEvent(_screen, new TouchState { touchId = id, phase = phase, position = at });
+
+        IEnumerator Swipe(Vector2 from, Vector2 to)
+        {
+            Finger(1, TouchPhase.Began, from);
+            yield return null;
+            for (int i = 1; i <= 12; i++) { Finger(1, TouchPhase.Moved, Vector2.Lerp(from, to, i / 12f)); yield return null; }
+            Finger(1, TouchPhase.Ended, to);
+            yield return null;
+            yield return null;
+        }
+
+        /// <summary>Where the finger must be for the blade to sit on a screen point.</summary>
+        Vector2 FingerFor(Vector2 blade)
+        {
+            float unit = Screen.height / 390f;
+            return blade - new Vector2((_app.LeftHanded ? 16f : -16f) * unit, 46f * unit);
+        }
+
+        IEnumerator Controls()
+        {
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            _screen = InputSystem.AddDevice<Touchscreen>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            DrivingInput = true;
+            Application.targetFrameRate = 60;
+            _app.Clipper.Settings.scoop = false;
+            _app.Clipper.Settings.guard = 4;
+            _app.Orbit.Snap(90f, 4f, 0.70f);
+            yield return null;
+            yield return null;
+
+            var cam = _app.Orbit.Camera;
+            Vector2 low = cam.WorldToScreenPoint(new Vector3(0f, _app.Head.eyeY + 0.045f, 0.03f));
+            Vector2 high = cam.WorldToScreenPoint(new Vector3(0f, _app.Head.eyeY + 0.085f, 0.03f));
+            Vector2 empty = new(Screen.width * 0.22f, Screen.height * 0.55f);
+            var start = (float[])_app.Field.Length.Clone();
+
+            yield return Swipe(FingerFor(low), FingerFor(high));
+            Check("touch: finger on the head cuts", !Same(start, _app.Field.Length), "");
+            _app.Field.ResetHaircut();
+
+            float yaw = _app.Orbit.Yaw;
+            yield return Swipe(empty, empty + new Vector2(200f, 0f));
+            Check("touch: finger off the head turns without cutting", Same(start, _app.Field.Length) && Mathf.Abs(_app.Orbit.Yaw - yaw) > 10f, "");
+            _app.Orbit.Snap(90f, 4f, 0.70f);
+            yield return null;
+
+            // two fingers, the second landing a frame after the first one touched the head
+            float distance = _app.Orbit.Distance;
+            Vector2 a = FingerFor(low), b = a + new Vector2(160f, 40f);
+            Finger(1, TouchPhase.Began, a);
+            yield return null;
+            Finger(2, TouchPhase.Began, b);
+            yield return null;
+            for (int i = 1; i <= 10; i++)
+            {
+                Finger(1, TouchPhase.Moved, a - new Vector2(i * 8f, 0f));
+                Finger(2, TouchPhase.Moved, b + new Vector2(i * 8f, 0f));
+                yield return null;
+            }
+            Finger(2, TouchPhase.Ended, b + new Vector2(80f, 0f));
+            yield return null;
+            for (int i = 1; i <= 6; i++) { Finger(1, TouchPhase.Moved, a + new Vector2(0f, i * 15f)); yield return null; }
+            Finger(1, TouchPhase.Ended, a + new Vector2(0f, 90f));
+            yield return null;
+            yield return null;
+            Check("touch: pinch zooms", _app.Orbit.Distance < distance - 0.02f, $"{distance:0.00} -> {_app.Orbit.Distance:0.00}");
+            Check("touch: pinch and the leftover finger never cut", Same(start, _app.Field.Length), "");
+            _app.Orbit.Snap(90f, 4f, 0.70f);
+            yield return null;
+
+            Text chip = null;
+            foreach (var t in FindObjectsByType<Text>(FindObjectsInactive.Exclude)) if (t.text == "8") chip = t;
+            Vector2 at = chip.transform.position;
+            yield return Swipe(at, at);
+            Check("touch: tapping a guard chip selects it", _app.Clipper.Settings.guard == 10, $"guard index {_app.Clipper.Settings.guard}");
+            Check("touch: tapping the interface does not cut", Same(start, _app.Field.Length), "");
+            _app.Clipper.Settings.guard = 4;
+
+            InputSystem.RemoveDevice(_screen);
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = low });
+            yield return null;
+            for (int i = 0; i <= 12; i++)
+            {
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = Vector2.Lerp(low, high, i / 12f) }.WithButton(MouseButton.Left));
+                yield return null;
+            }
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = high });
+            yield return null;
+            yield return null;
+            Check("mouse: left drag on the head cuts", !Same(start, _app.Field.Length), "");
+            _app.Orbit.Snap(90f, 4f, 0.70f);
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = low });
+            yield return null;
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(_dir, "5_after_controls.png"));
+            yield return null;
+            yield return null;
+            DrivingInput = false;
+        }
+
+        static bool Same(float[] a, float[] b)
+        {
+            for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
+            return true;
+        }
+
+        void Check(string name, bool ok, string detail) => _report.AppendLine($"{(ok ? "PASS" : "FAIL")}  {name}  {detail}");
+
+        static void Set(ClipperSettings s, int guard, Lever lever, bool scoop) { s.guard = guard; s.lever = lever; s.scoop = scoop; }
+
+        /// <summary>Upward strokes all round the sides and back, between two heights above eye level.</summary>
+        void Sides(float fromHeight, float toHeight)
+        {
+            for (float angle = 62f; angle <= 298f; angle += 6f)
+            {
+                var dir = Quaternion.Euler(0f, -angle, 0f) * Vector3.back;
+                Stroke(h =>
+                {
+                    var target = new Vector3(0f, _app.Head.eyeY + h, 0f);
+                    return new Ray(target + dir * 0.4f, -dir);
+                }, fromHeight, toHeight);
+            }
+        }
+
+        void Top()
+        {
+            for (float x = -0.06f; x <= 0.061f; x += 0.024f)
+            {
+                float px = x;
+                Stroke(z => new Ray(new Vector3(px, 0.4f, z), Vector3.down), -0.085f, 0.07f);
+            }
+        }
+
+        void Stroke(Func<float, Ray> ray, float from, float to)
+        {
+            var watch = Stopwatch.StartNew();
+            var skin = _app.Head.Skin;
+            bool pressed = false;
+            int steps = Mathf.CeilToInt(Mathf.Abs(to - from) / 0.004f);
+            for (int i = 0; i <= steps; i++)
+            {
+                if (!_app.HeadCollider.Raycast(ray(Mathf.Lerp(from, to, i / (float)steps)), out var hit, 1f)) continue;
+                int t = hit.triangleIndex * 3;
+                var b = hit.barycentricCoordinate;
+                var n = (skin.normals[skin.triangles[t]] * b.x + skin.normals[skin.triangles[t + 1]] * b.y + skin.normals[skin.triangles[t + 2]] * b.z).normalized;
+                if (!pressed) { _app.Clipper.Press(hit.point, n); pressed = true; }
+                else _app.Clipper.Drag(hit.point, n);
+            }
+            _app.Clipper.Lift();
+            double ms = watch.Elapsed.TotalMilliseconds;
+            _cutMs += ms;
+            _worstStrokeMs = Math.Max(_worstStrokeMs, ms);
+            _strokes++;
+        }
+
+        IEnumerator Shots(string name)
+        {
+            foreach (var (view, yaw, pitch) in new[] { ("left", 90f, 4f), ("back", 180f, 8f), ("front34", 35f, 8f) })
+            {
+                _app.Orbit.Snap(yaw, pitch, 0.70f);
+                yield return null;
+                yield return null;
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(Path.Combine(_dir, $"{name}_{view}.png"));
+                yield return null;
+                yield return null;
+            }
+        }
+    }
+}

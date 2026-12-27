@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &1784709128
+--- !u!1 &1316888259
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,8 +127,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1784709130}
-  - component: {fileID: 1784709129}
+  - component: {fileID: 1316888261}
+  - component: {fileID: 1316888260}
   m_Layer: 0
   m_Name: Fade District
   m_TagString: Untagged
@@ -136,13 +136,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1784709129
+--- !u!114 &1316888260
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1784709128}
+  m_GameObject: {fileID: 1316888259}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a5c1224915a856e47a06d98f9284cb6e, type: 3}
@@ -159,15 +159,17 @@ MonoBehaviour:
   metalMaterial: {fileID: 2100000, guid: d58f0275590e82c4fa5edda25256ec59, type: 2}
   clippingMaterial: {fileID: 2100000, guid: 5c4745a387eb5f14ba328d05a75dbfb3, type: 2}
   volume: {fileID: 11400000, guid: 5884deebbecf5d54781b0f3f2355c506, type: 2}
+  ShowGuides: 0
+  ShowMistakes: 0
   ShowLengthMap: 0
   LeftHanded: 0
---- !u!4 &1784709130
+--- !u!4 &1316888261
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1784709128}
+  m_GameObject: {fileID: 1316888259}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -180,4 +182,4 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1784709130}
+  - {fileID: 1316888261}

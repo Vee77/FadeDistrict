@@ -80,6 +80,9 @@ Shader "FadeDistrict/Skin"
                 float o = 3.5 / _FDSize;
                 float len = (FDHairLength(suv) * 2 + FDHairLength(suv + float2(o, o)) + FDHairLength(suv - float2(o, o))
                            + FDHairLength(suv + float2(o, -o)) + FDHairLength(suv - float2(o, -o))) / 6;
+                // a trimmed line stays sharp
+                float centre = FDHairLength(suv);
+                if (centre < 0.0004) len = centre;
                 float mm = len * 1000;
 
                 float footprint = length(fwidth(i.os));
@@ -111,7 +114,16 @@ Shader "FadeDistrict/Skin"
                 float rim = pow(1 - saturate(dot(n, view)), 3) * saturate(dot(n, _FDRimDir.xyz) * 0.5 + 0.5);
                 float3 result = col * light + spec * key.color + rim * _FDRimColor.rgb * (col + 0.05);
 
-                if (_FDShowMap > 0.5 && density > 0.05)
+                if (_FDShowMap > 1.5 && density > 0.5)
+                {
+                    int2 cell = clamp((int2)(suv * _FDSize), 0, _FDSize - 1);
+                    int k = cell.y * _FDSize + cell.x;
+                    float l = _FDLength[k];
+                    float3 mark = l > _FDHigh[k] * 1.2 + 0.0006 ? float3(0.85, 0.16, 0.05)
+                                : l < _FDLow[k] * 0.8 - 0.0006 ? float3(0.05, 0.22, 0.85) : float3(0.10, 0.45, 0.14);
+                    result = mark * (0.35 + 0.65 * wrap);
+                }
+                else if (_FDShowMap > 0.5 && _FDShowMap < 1.5 && density > 0.05)
                 {
                     float t = saturate(log2(1 + mm / 1.5) / log2(1 + 42 / 1.5));   // short steps stay distinct
                     float3 heat = saturate(float3(1.5 - abs(4 * t - 3), 1.5 - abs(4 * t - 2), 1.5 - abs(4 * t - 1)));
@@ -119,6 +131,7 @@ Shader "FadeDistrict/Skin"
                     result = heat * band * (0.35 + 0.65 * wrap);
                 }
 
+                result = lerp(result, float3(0.55, 0.85, 1.0), FDGuideLine(i.os, max(0.00045, footprint * 0.9)) * 0.6);
                 result = lerp(result, float3(1.0, 0.72, 0.30), FDBrushOutline(i.os, n) * 0.9);
                 return float4(result, 1);
             }

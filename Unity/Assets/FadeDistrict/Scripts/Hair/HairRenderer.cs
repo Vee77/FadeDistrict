@@ -140,24 +140,28 @@ namespace FadeDistrict
             _field.ClearDirty();
         }
 
-        public void Draw(Camera camera)
+        public void Draw(Camera camera) => DrawnStrands = Draw(camera, _material, 0);
+
+        public int Draw(Camera camera, Material material, int layer)
         {
-            DrawnStrands = 0;
-            _material.SetBuffer("_Strands", _strands);
+            int drawn = 0;
+            material.SetBuffer("_Strands", _strands);
             Vector3 toCamera = camera.transform.position.normalized;
             foreach (var chunk in _chunks)
             {
                 if (Vector3.Dot(chunk.normal, toCamera) < -0.55f) continue;   // far side of the head
-                var rp = new RenderParams(_material)
+                var rp = new RenderParams(material)
                 {
+                    layer = layer,
                     worldBounds = new Bounds(Vector3.zero, Vector3.one * 0.5f),
                     matProps = chunk.block,
                     camera = camera,
                     receiveShadows = true
                 };
                 Graphics.RenderPrimitives(rp, MeshTopology.Triangles, Segments * 6, chunk.count);
-                DrawnStrands += chunk.count;
+                drawn += chunk.count;
             }
+            return drawn;
         }
 
         public void Dispose()

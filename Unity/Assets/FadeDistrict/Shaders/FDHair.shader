@@ -35,7 +35,7 @@ Shader "FadeDistrict/Hair"
             float _Width;
             float _FDShowMap;
 
-            struct V { float4 positionCS : SV_POSITION; float3 ws : TEXCOORD0; float3 tangent : TEXCOORD1; float3 n : TEXCOORD2; float2 tr : TEXCOORD3; float2 look : TEXCOORD4; };
+            struct V { float4 positionCS : SV_POSITION; float3 ws : TEXCOORD0; float3 tangent : TEXCOORD1; float3 n : TEXCOORD2; float2 tr : TEXCOORD3; float2 look : TEXCOORD4; float guide : TEXCOORD5; };
 
             float3 Curve(float3 root, float3 d0, float3 d1, float3 clump, float len, float t)
             {
@@ -49,6 +49,7 @@ Shader "FadeDistrict/Hair"
 
                 // each tip reads the map a millimetre or two off its root, so guard lines are not ruled lines
                 float len = FDHairLength(float2(s.u, s.v) + (float2(frac(s.rand * 29.3), frac(s.rand * 53.9)) - 0.5) * (6.0 / _FDSize));
+                if (FDHairLength(float2(s.u, s.v)) < 0.0004) len = 0;   // trimmed edges stay sharp
                 len *= 0.90 + 0.18 * frac(s.rand * 7.31);       // natural variation
                 len *= lerp(1.0, 0.80 + 0.32 * s.lock_, saturate((len - 0.009) / 0.016));   // locks differ on longer hair
                 if (len < 0.0008 || _FDShowMap > 0.5)          // skin-level: the scalp shader draws it
@@ -92,6 +93,7 @@ Shader "FadeDistrict/Hair"
                 o.n = TransformObjectToWorldNormal(s.normal);
                 o.tr = float2(t, s.rand);
                 o.look = float2(saturate(len / 0.012), s.lock_);
+                o.guide = FDGuideLine(s.root, 0.0006);
                 return o;
             }
 
@@ -120,6 +122,7 @@ Shader "FadeDistrict/Hair"
                            + key.color * facing * shade * occlusion * (spec1 + spec2 * base * 6);
                 float rim = pow(1 - saturate(dot(n, view)), 2) * saturate(dot(n, _FDRimDir.xyz) * 0.5 + 0.5);
                 col += rim * _FDRimColor.rgb * (base * 2 + 0.015) * i.tr.x;
+                col = lerp(col, float3(0.30, 0.55, 0.75), i.guide * 0.55);
                 return float4(col, 1);
             }
             ENDHLSL

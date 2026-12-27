@@ -53,6 +53,19 @@ float FDMainShadow(float3 positionWS)
 #endif
 }
 
+// Practice guides: heights where the target fade leaves bare skin, is half way, and reaches the weight line.
+float4 _FDGuide;      // y values, w = on
+float FDGuideLine(float3 p, float width)
+{
+    if (_FDGuide.w < 0.5 || p.z < -0.055) return 0;
+    float d = min(abs(p.y - _FDGuide.x), min(abs(p.y - _FDGuide.y), abs(p.y - _FDGuide.z)));
+    return 1 - smoothstep(width * 0.5, width, d);
+}
+
+// Allowed range of the target haircut, for the mistake view.
+StructuredBuffer<float> _FDLow;
+StructuredBuffer<float> _FDHigh;
+
 // Outline of the clipper blade on the head, so the player sees what will be cut.
 float4 _FDBrushPos, _FDBrushAcross, _FDBrushAlong, _FDBrushNormal;   // w: on, half width, half depth, -
 float FDBrushOutline(float3 p, float3 n)

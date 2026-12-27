@@ -22,6 +22,49 @@ namespace FadeDistrict
         public Feedback Feedback { get; private set; }
         public InputController Controls { get; private set; }
         public float LastStampMs { get; private set; }
+        public TargetPreview Preview { get; private set; }
+        public TargetHaircut Target { get; private set; }
+        public int TargetIndex { get; private set; } = -1;
+        public ScoreReport Report { get; private set; }
+        public bool ShowGuides, ShowMistakes;
+
+        GraphicsBuffer _low, _high;
+        System.Collections.Generic.List<int[]> _columns;
+        readonly System.Collections.Generic.List<(Mesh, Material)> _previewParts = new();
+        float _started;
+
+        /// <summary>Picks what the customer is asking for (-1 is free practice) and sits a fresh head down.</summary>
+        public void SelectTarget(int index, bool freshHead = true)
+        {
+            TargetIndex = index;
+            Report = null;
+            ShowMistakes = false;
+            Target = index < 0 ? null : new TargetHaircut(FadeStyle.All[index], Field, Head.eyeY);
+            if (Target != null)
+            {
+                _low.SetData(Target.Low);
+                _high.SetData(Target.High);
+                Preview.Show(Target);
+            }
+            if (freshHead) ResetHaircut();
+        }
+
+        public void ResetHaircut()
+        {
+            Field.ResetHaircut();
+            Report = null;
+            ShowMistakes = false;
+            _started = Time.time;
+        }
+
+        public void Score()
+        {
+            if (Target == null) return;
+            _columns ??= TargetHaircut.SampleColumns(HeadCollider, Head.eyeY);
+            Report = Target.Judge(_columns, Time.time - _started);
+        }
+
+        public void CloseReport() => Report = null;
 
         public bool ShowLengthMap;
         public bool LeftHanded;
@@ -51,6 +94,14 @@ namespace FadeDistrict
             Feedback.Init(clippingMaterial);
             Controls = gameObject.AddComponent<InputController>();
             Controls.Init(this);
+            _low = new GraphicsBuffer(GraphicsBuffer.Target.Structured, HairField.Size * HairField.Size, sizeof(float));
+            _high = new GraphicsBuffer(GraphicsBuffer.Target.Structured, HairField.Size * HairField.Size, sizeof(float));
+            Shader.SetGlobalBuffer("_FDLow", _low);
+            Shader.SetGlobalBuffer("_FDHigh", _high);
+            Preview = gameObject.AddComponent<TargetPreview>();
+            Preview.Init(this, _previewParts);
+            Orbit.Camera.cullingMask = ~(1 << TargetPreview.Layer);
+            RenderPipelineManager.beginCameraRendering += LightFor;
             gameObject.AddComponent<PracticeUI>().Init(this);
             AutoTest.AttachIfRequested(this);
         }
@@ -65,6 +116,7 @@ namespace FadeDistrict
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var r = go.AddComponent<MeshRenderer>();
                 r.sharedMaterial = materials[i];
+                _previewParts.Add((mesh, materials[i]));
                 if (i > 1) r.shadowCastingMode = ShadowCastingMode.Off;
                 if (i == 0)
                 {
@@ -114,6 +166,7 @@ namespace FadeDistrict
             var go = new GameObject("cape");
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = capeMaterial;
+            _previewParts.Add((mesh, capeMaterial));
         }
 
         void BuildStudio()
@@ -163,20 +216,27 @@ namespace FadeDistrict
             Shader.SetGlobalColor("_FDAmbientDown", new Color(0.24f, 0.20f, 0.18f));
         }
 
-        void LateUpdate()
+        /// <summary>The key, fill and rim lights follow whoever is looking, so the side in view is always readable.</summary>
+        void LightFor(ScriptableRenderContext context, Camera camera)
         {
-            // The key light and the fill follow the barber around, so the side being cut is always readable.
-            var turn = Quaternion.Euler(0f, Orbit.Yaw, 0f);
+            var turn = Quaternion.Euler(0f, camera.transform.eulerAngles.y, 0f);
             _key.transform.rotation = turn * Quaternion.Euler(38f, 34f, 0f);
             Shader.SetGlobalVector("_FDFillDir", turn * new Vector3(-0.85f, 0.10f, -0.5f).normalized);
-            Shader.SetGlobalColor("_FDFillColor", new Color(0.33f, 0.37f, 0.46f));
             Shader.SetGlobalVector("_FDRimDir", turn * new Vector3(-0.5f, 0.45f, 0.74f).normalized);
-            Shader.SetGlobalColor("_FDRimColor", new Color(0.85f, 0.66f, 0.45f));
-            Shader.SetGlobalFloat("_FDShowMap", ShowLengthMap ? 1f : 0f);
+        }
 
+        void LateUpdate()
+        {
+            Shader.SetGlobalColor("_FDFillColor", new Color(0.33f, 0.37f, 0.46f));
+            Shader.SetGlobalColor("_FDRimColor", new Color(0.85f, 0.66f, 0.45f));
+            Shader.SetGlobalFloat("_FDShowMap", ShowMistakes && Target != null ? 2f : ShowLengthMap ? 1f : 0f);
+            var style = Target?.Style;
+            Shader.SetGlobalVector("_FDGuide", style == null || !ShowGuides ? Vector4.zero
+                : new Vector4(Head.eyeY + style.skinLine, Head.eyeY + (style.skinLine + style.weightLine) * 0.5f, Head.eyeY + style.weightLine, 1f));
             UpdateBrushVisuals();
             Hair.Upload();
             Hair.Draw(Orbit.Camera);
+            Preview.Tick();
 
             float removed = Clipper.ConsumeRemoved(out var where);
             Feedback.Tick(removed, where, Clipper.Normal, Clipper.IsDown);
@@ -195,7 +255,7 @@ namespace FadeDistrict
             if (show)
             {
                 _clipperModel.SetPositionAndRotation(p + n * (s.LengthMm * 0.001f + 0.002f), Quaternion.LookRotation(n, l));
-                _clipperModel.localScale = new Vector3(s.precision ? 0.45f : 1f, 1f, 1f);
+                _clipperModel.localScale = new Vector3(s.trimmer ? 0.32f : s.precision ? 0.45f : 1f, 1f, 1f);
             }
         }
 
@@ -207,6 +267,12 @@ namespace FadeDistrict
             LastStampMs = (float)sw.Elapsed.TotalMilliseconds;
         }
 
-        void OnDestroy() => Hair?.Dispose();
+        void OnDestroy()
+        {
+            RenderPipelineManager.beginCameraRendering -= LightFor;
+            Hair?.Dispose();
+            _low?.Release();
+            _high?.Release();
+        }
     }
 }

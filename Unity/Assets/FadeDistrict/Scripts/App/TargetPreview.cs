@@ -1,0 +1,111 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace FadeDistrict
+{
+    /// <summary>
+    /// The reference card: the finished haircut shown on the same head, drawn by the same shaders from the
+    /// target's length map. Three still pictures, plus one large view that can be spun.
+    /// </summary>
+    public class TargetPreview : MonoBehaviour
+    {
+        public const int Layer = 8;
+        static readonly float[] CardYaw = { 35f, 90f, 180f };
+
+        public readonly RenderTexture[] Cards = new RenderTexture[3];
+        public RenderTexture Large { get; private set; }
+        public float LargeYaw = 90f;
+        public bool ShowLarge;
+
+        FadeApp _app;
+        Material _hair;
+        GraphicsBuffer _length;
+        readonly List<Material> _materials = new();
+        readonly Camera[] _cameras = new Camera[4];
+        int _cardFrames;
+
+        public void Init(FadeApp app, List<(Mesh mesh, Material material)> parts)
+        {
+            _app = app;
+            _length = new GraphicsBuffer(GraphicsBuffer.Target.Structured, HairField.Size * HairField.Size, sizeof(float));
+            _hair = Copy(app.hairMaterial);
+
+            foreach (var (mesh, material) in parts)
+            {
+                var go = new GameObject("preview " + mesh.name) { layer = Layer };
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var r = go.AddComponent<MeshRenderer>();
+                r.sharedMaterial = Copy(material);
+                r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+
+            for (int i = 0; i < _cameras.Length; i++)
+            {
+                var texture = new RenderTexture(i < 3 ? 256 : 640, i < 3 ? 220 : 560, 24) { antiAliasing = 4 };
+                if (i < 3) Cards[i] = texture; else Large = texture;
+                var cam = new GameObject("preview camera " + i).AddComponent<Camera>();
+                cam.cullingMask = 1 << Layer;
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = new Color(0.16f, 0.14f, 0.125f);
+                cam.fieldOfView = 28f;
+                cam.nearClipPlane = 0.03f;
+                cam.farClipPlane = 3f;
+                cam.targetTexture = texture;
+                cam.depth = -10 + i;
+                cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+                cam.enabled = false;
+                _cameras[i] = cam;
+                if (i < 3) Aim(cam, CardYaw[i], i == 2 ? 8f : 4f);
+            }
+        }
+
+        Material Copy(Material source)
+        {
+            var m = new Material(source);
+            m.SetBuffer("_FDLength", _length);      // this copy draws the target, not the haircut
+            m.SetFloat("_FDShowMap", 0f);
+            m.SetVector("_FDBrushPos", Vector4.zero);
+            m.SetVector("_FDGuide", Vector4.zero);
+            _materials.Add(m);
+            return m;
+        }
+
+        static void Aim(Camera cam, float yaw, float pitch)
+        {
+            var rotation = Quaternion.Euler(pitch, yaw, 0f);
+            cam.transform.SetPositionAndRotation(new Vector3(0f, 0.002f, 0f) - rotation * Vector3.forward * 0.56f, rotation);
+        }
+
+        public bool Owns(Camera camera) => System.Array.IndexOf(_cameras, camera) >= 0;
+
+        public void Show(TargetHaircut target)
+        {
+            _length.SetData(target.Exact);
+            _cardFrames = 4;                         // the pictures only need drawing when the target changes
+        }
+
+        public void Tick()
+        {
+            bool cards = _cardFrames > 0;
+            if (cards) _cardFrames--;
+            for (int i = 0; i < _cameras.Length; i++)
+            {
+                bool on = i < 3 ? cards : ShowLarge;
+                _cameras[i].enabled = on;
+                if (!on) continue;
+                if (i == 3) Aim(_cameras[i], LargeYaw, 6f);
+                _app.Hair.Draw(_cameras[i], _hair, Layer);
+            }
+        }
+
+        void OnDestroy()
+        {
+            _length?.Release();
+            foreach (var m in _materials) Destroy(m);
+            foreach (var t in Cards) if (t) t.Release();
+            if (Large) Large.Release();
+        }
+    }
+}

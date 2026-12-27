@@ -21,6 +21,9 @@
 
 - Refinement against real fade photos (`REFERENCES.md`): darker hair, fade tone now follows length evenly as the eye sees it, smoother scalp skin, locks on longer hair, soft strand edges, length map on a scale that separates short steps.
 
+- Haircut targets (low, mid, high fade) with a rendered reference card, guide lines, scoring on the result only with 5 mm leeway, mistake view, and a T-blade trimmer.
+- Second brief received (art identity, authenticity, monetization): `ART_DIRECTION.md`. Monetization is policy only.
+
 ## Measured (Windows, RX 7800 XT, 1688x780)
 - About 0.8 ms a frame with about 118,000 strands drawn.
 - A full-length stroke costs about 33 ms of cutting in total, spread across the frames of the drag (worst, long top strokes: 117 ms).
@@ -32,7 +35,7 @@
 
 ## Known weaknesses
 - The step off bare skin still shows as a line unless blended with care.
-- No lineup tool yet (T-blade).
+- Lineups are trimmed freehand and are not part of the score yet.
 - Grown-out hair on top (42 mm) looks soft and fluffy; long styles need clumped strands or cards.
 - The clipper model is a placeholder and hides some of the area below the blade.
 - Face realism is limited by the free skin texture and eyes; see `ASSETS.md`.

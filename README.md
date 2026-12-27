@@ -18,6 +18,9 @@ Run `Builds\Windows\FadeDistrict.exe`.
 3. Blend from the bottom line up: take the setting of the *shorter* side of a line, turn **Scoop** on, start just under the line and flick upwards through it.
 4. Check with **Length map**: colours show true length, so steps you missed stand out.
 
+## Targets and scoring
+**Target** cycles low, mid, high fade and free practice (a new target starts on a fresh head; Undo brings the old one back). Tap a reference picture to enlarge and spin it. **Guides** shows the fade lines on the head. **Score** judges length, blend and symmetry, and **Show mistakes** paints long red, short blue, right green. **Trimmer** cuts a narrow line to the skin for lineups.
+
 ## Build and test
 ```
 powershell -ExecutionPolicy Bypass -File test.ps1

@@ -12,10 +12,11 @@ namespace FadeDistrict
         public int guard = 5;
         public Lever lever = Lever.Closed;
         public bool scoop, precision;
+        public bool trimmer;                       // T-blade: down to the skin with a sharp edge, for lineups
 
-        public float LengthMm => GuardMm[guard] + (int)lever * 0.75f;
-        public float HalfWidth => precision ? 0.0055f : 0.020f;
-        public float HalfDepth => precision ? 0.0022f : 0.0045f;
+        public float LengthMm => trimmer ? 0.2f : GuardMm[guard] + (int)lever * 0.75f;
+        public float HalfWidth => trimmer ? (precision ? 0.0025f : 0.0065f) : precision ? 0.0055f : 0.020f;
+        public float HalfDepth => trimmer ? 0.0016f : precision ? 0.0022f : 0.0045f;
     }
 
     /// <summary>Turns the path of a finger or mouse over the head into a chain of blade stamps.</summary>
@@ -101,11 +102,11 @@ namespace FadeDistrict
         void Stamp(Vector3 p, Vector3 n)
         {
             float length = Settings.LengthMm * 0.001f;
-            if (Settings.scoop) length += Mathf.Max(0f, p.y - _startPoint.y - 0.004f) * ScoopRate;
+            if (Settings.scoop && !Settings.trimmer) length += Mathf.Max(0f, p.y - _startPoint.y - 0.004f) * ScoopRate;
             var stamp = new CutStamp
             {
                 centre = p, normal = n, across = Across, along = Along,
-                halfWidth = Settings.HalfWidth, halfDepth = Settings.HalfDepth, length = length
+                halfWidth = Settings.HalfWidth, halfDepth = Settings.HalfDepth, length = length, crisp = Settings.trimmer
             };
             if (_field.Apply(stamp, out var where, out var removed) > 0)
             {

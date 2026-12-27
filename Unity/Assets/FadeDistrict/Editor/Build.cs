@@ -39,7 +39,7 @@ namespace FadeDistrict.EditorTools
             var skinTex = Texture("skin.png", false);
             var skin = Mat("Skin", "FadeDistrict/Skin", m => { m.SetTexture("_BaseMap", skinTex); m.SetColor("_Tint", new Color(0.97f, 0.94f, 0.92f)); });
             var hair = Mat("Hair", "FadeDistrict/Hair", m => { });
-            var eye = Surface("Eye", new Color(0.82f, 0.86f, 0.88f), 0.85f, Texture("eye.png", true), cutoff: 0.5f);
+            var eye = Surface("Eye", new Color(0.62f, 0.70f, 0.72f), 0.85f, Texture("eye.png", true), cutoff: 0.5f);
             var brow = Surface("Brow", new Color(0.55f, 0.40f, 0.30f), 0.05f, Texture("brow.png", true), blend: true);
             var lash = Surface("Lash", new Color(0.5f, 0.4f, 0.35f), 0.05f, Texture("lash.png", true), blend: true);
             var cape = Surface("Cape", new Color(0.085f, 0.080f, 0.078f), 0.12f, null, twoSided: true);

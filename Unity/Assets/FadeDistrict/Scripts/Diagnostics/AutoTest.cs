@@ -59,6 +59,10 @@ namespace FadeDistrict
             Set(s, 0, Lever.Half, false);   Sides(-0.080f, 0.006f);          // no guard, half
             Set(s, 0, Lever.Closed, false); Sides(-0.080f, -0.002f);         // skin
             yield return Shots("2_unblended");
+            _app.SelectTarget(1, false); _app.Score();
+            int unblendedBlend = _app.Report.blend;
+            Check("score: unblended lines are noticed", unblendedBlend < 85, Line(_app.Report));
+            _app.SelectTarget(-1, false);
 
             // Blend each line away: the setting of the shorter side, flicked up through it, bottom line first.
             Set(s, 0, Lever.Closed, true); Sides(-0.006f, 0.010f);
@@ -80,6 +84,7 @@ namespace FadeDistrict
             _app.ShowLengthMap = true;
             yield return Shots("4_length_map");
             _app.ShowLengthMap = false;
+            yield return Targets();
 
             // rules
             int longer = 0, changed = 0;
@@ -119,6 +124,93 @@ namespace FadeDistrict
             yield return Controls();
             File.WriteAllText(Path.Combine(_dir, "report.txt"), _report.ToString());
             Application.Quit();
+        }
+
+        IEnumerator Shot(string name, float yaw, float pitch, float distance)
+        {
+            _app.Orbit.Snap(yaw, pitch, distance);
+            for (int i = 0; i < 6; i++) yield return null;
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(_dir, name + ".png"));
+            yield return null;
+            yield return null;
+        }
+
+        string Line(ScoreReport r) => $"overall {r.overall} accuracy {r.accuracy} blend {r.blend} symmetry {r.symmetry} long {r.longShare:P0} short {r.shortShare:P0} \"{r.tip}\"";
+
+        /// <summary>Targets, scoring and the trimmer. Starts from the fade just cut and leaves it as it found it.</summary>
+        IEnumerator Targets()
+        {
+            var field = _app.Field;
+            var cut = (float[])field.Length.Clone();
+
+            _app.SelectTarget(1, false);               // judge the fade just cut against the mid fade card
+            _app.ShowGuides = true;
+            _app.Score();
+            var scripted = _app.Report;
+            Check("score: the scripted mid fade rates well on the mid fade card", scripted.overall >= 65, Line(scripted));
+            yield return Shot("6_score", 90f, 4f, 0.70f);
+            _app.ShowMistakes = true;
+            yield return Shot("7_mistakes", 90f, 4f, 0.70f);
+            _app.ShowMistakes = false;
+            _app.CloseReport();
+
+            _app.SelectTarget(2, false);
+            _app.Score();
+            Check("score: the same cut rates lower against the high fade", _app.Report.overall < scripted.overall - 10, Line(_app.Report));
+
+            _app.SelectTarget(1);                      // fresh head
+            _app.Score();
+            Check("score: an uncut head rates badly", _app.Report.overall < 40, Line(_app.Report));
+            _app.CloseReport();
+            yield return Shot("8_guides", 90f, 4f, 0.70f);
+
+            // open the large reference view the way a player does, by tapping a card picture
+            UnityEngine.UI.RawImage picture = null;
+            foreach (var image in FindObjectsByType<UnityEngine.UI.RawImage>(FindObjectsInactive.Exclude))
+                if (image.texture == _app.Preview.Cards[1]) picture = image;
+            if (picture != null) picture.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            Check("reference card: tapping a picture opens the large view", picture != null && _app.Preview.ShowLarge, "");
+            yield return Shot("11_reference_large", 90f, 4f, 0.70f);
+            foreach (var button in FindObjectsByType<UnityEngine.UI.Button>(FindObjectsInactive.Exclude))
+                if (button.GetComponentInChildren<UnityEngine.UI.Text>()?.text == "Close") button.onClick.Invoke();
+            Check("reference card: close puts it away", !_app.Preview.ShowLarge, "");
+
+            field.ShortenTo(_app.Target.Exact, p => true);
+            var canvas = FindFirstObjectByType<Canvas>();
+            canvas.enabled = false;                    // a clean frame for interface design work
+            yield return Shot("12_clean", 68f, 4f, 0.66f);
+            canvas.enabled = true;
+            _app.Score();
+            Check("score: the exact target rates near perfect", _app.Report.overall >= 95, Line(_app.Report));
+            yield return Shot("9_exact_target", 90f, 4f, 0.70f);
+
+            _app.ResetHaircut();
+            field.ShortenTo(_app.Target.Exact, p => p.x > 0f);
+            _app.Score();
+            Check("score: one side only loses symmetry", _app.Report.symmetry < 60, Line(_app.Report));
+
+            // trimmer: a straight line across the forehead
+            _app.SelectTarget(-1);
+            _app.ShowGuides = false;
+            var s = _app.Clipper.Settings;
+            Set(s, 2, Lever.Closed, false); Top();      // short on top first, so the line can be seen
+            s.trimmer = true;
+            float line = _app.Head.eyeY + 0.071f;
+            Stroke(x => new Ray(new Vector3(x, line, -0.4f), Vector3.forward), -0.048f, 0.048f);
+            int trimmed = 0, tall = 0;
+            for (int i = 0; i < field.Length.Length; i++)
+            {
+                if (field.Density[i] <= 0f || field.Length[i] > 0.00021f) continue;
+                trimmed++;
+                if (Mathf.Abs(field.Position(i).y - line) > 0.012f) tall++;
+            }
+            Check("trimmer: cuts a narrow line to the skin", trimmed > 300 && tall == 0, $"{trimmed} cells, {tall} stray");
+            yield return Shot("10_lineup", 0f, 6f, 0.50f);
+            s.trimmer = false;
+
+            _app.ResetHaircut();
+            field.ShortenTo(cut, p => true);
         }
 
         // ---- the real controls, driven by simulated fingers and mouse ----

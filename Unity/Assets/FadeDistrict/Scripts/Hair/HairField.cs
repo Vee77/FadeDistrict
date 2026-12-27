@@ -8,6 +8,7 @@ namespace FadeDistrict
     {
         public Vector3 centre, normal, across, along;
         public float halfWidth, halfDepth, length;
+        public bool crisp;            // a bare blade: no rounded guard edge
     }
 
     /// <summary>
@@ -44,6 +45,8 @@ namespace FadeDistrict
         /// <summary>Rows changed since the renderer last uploaded (min > max means none).</summary>
         public int DirtyMin = Size, DirtyMax = -1;
         public int UndoDepth => _undo.Count;
+        public Vector3 Position(int cell) => _pos[cell];
+        public float Initial(int cell) => _initial[cell];
 
         public HairField(HeadData head)
         {
@@ -168,6 +171,14 @@ namespace FadeDistrict
             return true;
         }
 
+        /// <summary>Test hook: puts exact lengths on the head (only ever shortening).</summary>
+        public void ShortenTo(float[] wanted, System.Func<Vector3, bool> where)
+        {
+            for (int i = 0; i < Length.Length; i++)
+                if (Density[i] > 0f && wanted[i] < Length[i] && where(_pos[i])) Length[i] = wanted[i];
+            MarkAll();
+        }
+
         public void ResetHaircut()
         {
             BeginStroke();          // so Reset itself can be undone
@@ -191,7 +202,7 @@ namespace FadeDistrict
             removed = 0f;
             int count = 0;
             float reach = Mathf.Sqrt(s.halfWidth * s.halfWidth + s.halfDepth * s.halfDepth) + 0.004f;
-            float round = Mathf.Min(0.004f, Mathf.Min(s.halfWidth, s.halfDepth));
+            float round = s.crisp ? 0.0004f : Mathf.Min(0.004f, Mathf.Min(s.halfWidth, s.halfDepth));
 
             for (int t = 0; t < _tileRadius.Length; t++)
             {
@@ -216,7 +227,7 @@ namespace FadeDistrict
                     if (sd > 0f) continue;
 
                     float edge = Mathf.Clamp01(1f + sd / EdgeSoft);
-                    float target = s.length + edge * edge * EdgeLift;
+                    float target = s.length + (s.crisp ? 0f : edge * edge * EdgeLift);
                     float old = Length[i];
                     if (old <= target) continue;
 

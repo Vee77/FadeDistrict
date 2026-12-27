@@ -173,8 +173,23 @@ namespace FadeDistrict
             Check("reference card: tapping a picture opens the large view", picture != null && _app.Preview.ShowLarge, "");
             yield return Shot("11_reference_large", 90f, 4f, 0.70f);
             foreach (var button in FindObjectsByType<UnityEngine.UI.Button>(FindObjectsInactive.Exclude))
-                if (button.GetComponentInChildren<UnityEngine.UI.Text>()?.text == "Close") button.onClick.Invoke();
+                if (button.GetComponentInChildren<UnityEngine.UI.Text>()?.text == "CLOSE") button.onClick.Invoke();
             Check("reference card: close puts it away", !_app.Preview.ShowLarge, "");
+
+            // the menu, then the whole screen mirrored for a left-handed player
+            System.Action<string> tap = word =>
+            {
+                foreach (var button in FindObjectsByType<UnityEngine.UI.Button>(FindObjectsInactive.Exclude))
+                    if (button.GetComponentInChildren<UnityEngine.UI.Text>()?.text == word) { button.onClick.Invoke(); return; }
+            };
+            tap("MENU");
+            yield return Shot("13_menu", 90f, 4f, 0.70f);
+            tap("LEFT HAND");
+            Check("menu: left hand switches sides", _app.LeftHanded, "");
+            tap("MENU");
+            yield return Shot("14_left_handed", -90f, 4f, 0.70f);
+            tap("MENU"); tap("LEFT HAND"); tap("MENU");
+            Check("menu: switches back", !_app.LeftHanded, "");
 
             field.ShortenTo(_app.Target.Exact, p => true);
             var canvas = FindFirstObjectByType<Canvas>();

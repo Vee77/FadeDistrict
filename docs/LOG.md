@@ -24,6 +24,8 @@
 - Haircut targets (low, mid, high fade) with a rendered reference card, guide lines, scoring on the result only with 5 mm leeway, mistake view, and a T-blade trimmer.
 - Second brief received (art identity, authenticity, monetization): `ART_DIRECTION.md`. Monetization is policy only.
 
+- Station interface replaces the rounded-panel one; menu and left-handed layout covered by tests.
+
 ## Measured (Windows, RX 7800 XT, 1688x780)
 - About 0.8 ms a frame with about 118,000 strands drawn.
 - A full-length stroke costs about 33 ms of cutting in total, spread across the frames of the drag (worst, long top strokes: 117 ms).

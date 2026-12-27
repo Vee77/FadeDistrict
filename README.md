@@ -19,7 +19,7 @@ Run `Builds\Windows\FadeDistrict.exe`.
 4. Check with **Length map**: colours show true length, so steps you missed stand out.
 
 ## Targets and scoring
-**Target** cycles low, mid, high fade and free practice (a new target starts on a fresh head; Undo brings the old one back). Tap a reference picture to enlarge and spin it. **Guides** shows the fade lines on the head. **Score** judges length, blend and symmetry, and **Show mistakes** paints long red, short blue, right green. **Trimmer** cuts a narrow line to the skin for lineups.
+Tap the request at the top right (or **Menu**, **Next cut**) to cycle low, mid, high fade and free practice (a new target starts on a fresh head; Undo brings the old one back). Tap a reference picture to enlarge and spin it. **Guides** shows the fade lines on the head. **Score** judges length, blend and symmetry, and **Show mistakes** paints long red, short blue, right green. **Trimmer** cuts a narrow line to the skin for lineups.
 
 ## Build and test
 ```

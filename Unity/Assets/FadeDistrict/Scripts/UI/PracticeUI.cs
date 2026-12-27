@@ -7,20 +7,24 @@ using UnityEngine.UI;
 
 namespace FadeDistrict
 {
-    /// <summary>The practice screen: guard chips along the bottom, tool controls by the cutting thumb, actions opposite.</summary>
+    /// <summary>
+    /// The practice screen, "Station" style: dark tool metal at the edges, the guards on a comb rail, the head left clear.
+    /// Tools sit by the cutting thumb, plain text actions opposite.
+    /// </summary>
     public class PracticeUI : MonoBehaviour
     {
-        static readonly Color Panel = new(0.075f, 0.068f, 0.062f, 0.90f);
-        static readonly Color Chip = new(0.16f, 0.145f, 0.132f, 0.96f);
-        static readonly Color Brass = new(0.82f, 0.62f, 0.34f, 1f);
-        static readonly Color Ink = new(0.93f, 0.90f, 0.85f, 1f);
-        static readonly Color Dim = new(0.62f, 0.58f, 0.53f, 1f);
+        static readonly Color Coal = Hex(0x171514), Cream = Hex(0xEDE4D3), Copper = Hex(0xB0714A), Burnt = Hex(0xC4561F);
+        static readonly Color Metal = Hex(0x6E6A66), Soft = Hex(0xB9B0A2), Rule = Hex(0x35302D);
+        static readonly Color Plate = new(0.09f, 0.082f, 0.078f, 0.95f), Clear = new(0, 0, 0, 0);
+
+        static Color Hex(int v) => new(((v >> 16) & 255) / 255f, ((v >> 8) & 255) / 255f, (v & 255) / 255f, 1f);
 
         FadeApp _app;
         Font _font;
-        Sprite _round;
-        RectTransform _safe, _toolColumn, _actionColumn, _settings, _card, _large, _results, _stats;
-        Text _readout, _request, _statsText, _cardName, _resultTitle, _resultBody;
+        RectTransform _safe, _tools, _refs, _actions, _menu, _rail, _lever, _large, _results, _stats;
+        ClippedPlate _toolPlate;
+        CanvasGroup _leverGroup;
+        Text _length, _jobName, _jobDetail, _statsText, _resultTitle, _resultBody;
         readonly List<Action> _refresh = new();
         float _statTimer, _worst, _sum;
         int _frames;
@@ -28,8 +32,8 @@ namespace FadeDistrict
         public void Init(FadeApp app)
         {
             _app = app;
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            _round = RoundSprite(48, 16);
+            // a condensed face that ships with the operating system, until a licensed font is chosen
+            _font = Font.CreateDynamicFontFromOSFont(new[] { "Bahnschrift", "DIN Condensed", "Arial Narrow", "Arial" }, 32);
             Build();
             Refresh();
         }
@@ -50,128 +54,238 @@ namespace FadeDistrict
             _safe = Rect("safe", canvasGo.transform);
             ApplySafeArea();
 
-            var s = _app.Clipper.Settings;
-            var top = new Vector2(0.5f, 1);
+            var brand = Label(_safe, "FADE DISTRICT", 19, Cream, TextAnchor.UpperLeft, 3.5f, FontStyle.Bold);
+            Place(brand.rectTransform, new Vector2(0, 1), new Vector2(16, -10), new Vector2(230, 22));
+            var sub = Label(_safe, "BARBER CO.", 8, Copper, TextAnchor.UpperLeft, 3.8f);
+            Place(sub.rectTransform, new Vector2(0, 1), new Vector2(16, -35), new Vector2(160, 10));
 
-            // title, tool readout and what the customer asked for
-            var title = Label(_safe, "FADE DISTRICT", 15, Ink, TextAnchor.UpperCenter, FontStyle.Bold);
-            Place(title.rectTransform, top, new Vector2(0, -8), new Vector2(300, 20));
-            _readout = Label(_safe, "", 11, Brass, TextAnchor.UpperCenter);
-            Place(_readout.rectTransform, top, new Vector2(0, -27), new Vector2(420, 16));
-            _request = Label(_safe, "", 10, Ink, TextAnchor.UpperCenter, FontStyle.Italic);
-            Place(_request.rectTransform, top, new Vector2(0, -41), new Vector2(420, 14));
-
-            // guard chips
-            var guards = Box(_safe, Panel);
-            int n = ClipperSettings.GuardNames.Length;
-            Place(guards, new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(n * 40 + 58, 50));
-            var gl = Label(guards, "GUARD", 9, Dim, TextAnchor.MiddleCenter, FontStyle.Bold);
-            Place(gl.rectTransform, new Vector2(0, 0.5f), new Vector2(6, 0), new Vector2(42, 20));
-            for (int i = 0; i < n; i++)
-            {
-                int index = i;
-                Button(guards, ClipperSettings.GuardNames[i], new Vector2(0, 0.5f), new Vector2(50 + i * 40, 0), new Vector2(38, 44),
-                       () => { s.guard = index; s.trimmer = false; }, () => !s.trimmer && s.guard == index, 15);
-            }
-
-            // tool column: lever, scoop, precision, trimmer
-            _toolColumn = Box(_safe, Panel);
-            var ll = Label(_toolColumn, "LEVER", 9, Dim, TextAnchor.MiddleCenter, FontStyle.Bold);
-            Place(ll.rectTransform, top, new Vector2(0, -4), new Vector2(80, 16));
-            var levers = new[] { ("Open", Lever.Open), ("Half", Lever.Half), ("Closed", Lever.Closed) };
-            for (int i = 0; i < 3; i++)
-            {
-                var (name, value) = levers[i];
-                Button(_toolColumn, name, top, new Vector2(0, -22 - i * 34), new Vector2(76, 32),
-                       () => s.lever = value, () => s.lever == value);
-            }
-            Button(_toolColumn, "Scoop", top, new Vector2(0, -134), new Vector2(76, 36), () => s.scoop = !s.scoop, () => s.scoop);
-            Button(_toolColumn, "Precision", top, new Vector2(0, -174), new Vector2(76, 36), () => s.precision = !s.precision, () => s.precision);
-            Button(_toolColumn, "Trimmer", top, new Vector2(0, -214), new Vector2(76, 36), () => s.trimmer = !s.trimmer, () => s.trimmer);
-
-            // actions
-            _actionColumn = Box(_safe, Panel);
-            int row = 0;
-            void Action(RectTransform column, string name, System.Action run, Func<bool> on = null)
-            {
-                Button(column, name, top, new Vector2(0, -6 - row++ * 32), new Vector2(76, 30), run, on);
-            }
-            Action(_actionColumn, "Undo", () => _app.Field.Undo());
-            Action(_actionColumn, "Reset", () => _app.ResetHaircut());
-            Action(_actionColumn, "Turn only", () => _app.Controls.RotateOnly = !_app.Controls.RotateOnly, () => _app.Controls.RotateOnly);
-            Action(_actionColumn, "Length map", () => { _app.ShowLengthMap = !_app.ShowLengthMap; _app.ShowMistakes = false; }, () => _app.ShowLengthMap);
-            Action(_actionColumn, "Target", NextTarget, () => _app.Target != null);
-            Action(_actionColumn, "Guides", () => _app.ShowGuides = !_app.ShowGuides, () => _app.ShowGuides);
-            Action(_actionColumn, "Score", () => _app.Score());
-            Action(_actionColumn, "Settings", () => _settings.gameObject.SetActive(!_settings.gameObject.activeSelf), () => _settings.gameObject.activeSelf);
-
-            _settings = Box(_safe, Panel);
-            row = 0;
-            Action(_settings, "Left hand", () => { _app.LeftHanded = !_app.LeftHanded; LayoutColumns(); }, () => _app.LeftHanded);
-            Action(_settings, "Sound", () => _app.Feedback.Sound = !_app.Feedback.Sound, () => _app.Feedback.Sound);
-            Action(_settings, "Hair fall", () => _app.Feedback.Particles = !_app.Feedback.Particles, () => _app.Feedback.Particles);
-            Action(_settings, "Haptics", () => _app.Feedback.Haptics = !_app.Feedback.Haptics, () => _app.Feedback.Haptics);
-            Action(_settings, "Stats", () => _stats.gameObject.SetActive(!_stats.gameObject.activeSelf), () => _stats.gameObject.activeSelf);
-            _settings.gameObject.SetActive(false);
-
+            BuildJob();
+            BuildRail();
+            BuildTools();
+            BuildActions();
             BuildCard();
             BuildResults();
 
-            // performance overlay
-            _stats = Box(_safe, Panel);
-            Place(_stats, top, new Vector2(0, -58), new Vector2(330, 42));
-            _statsText = Label(_stats, "", 10, Ink, TextAnchor.MiddleCenter);
+            _stats = Block(_safe, Plate);
+            Place(_stats, new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(330, 42));
+            _statsText = Label(_stats, "", 10, Cream, TextAnchor.MiddleCenter);
             Stretch(_statsText.rectTransform);
             _stats.gameObject.SetActive(false);
 
-            LayoutColumns();
+            LayoutSides();
+        }
+
+        /// <summary>What the customer asked for. Tapping it brings in the next one.</summary>
+        void BuildJob()
+        {
+            var job = Block(_safe, Clear);
+            Place(job, new Vector2(1, 1), new Vector2(-16, -8), new Vector2(250, 56));
+            Tap(job, NextTarget);
+            var chair = Label(job, "CHAIR 1", 11, Cream, TextAnchor.UpperRight, 1.6f);
+            Place(chair.rectTransform, new Vector2(1, 1), new Vector2(0, -3), new Vector2(250, 13));
+            _jobName = Label(job, "", 17, Copper, TextAnchor.UpperRight, 1.8f, FontStyle.Bold);
+            Place(_jobName.rectTransform, new Vector2(1, 1), new Vector2(0, -18), new Vector2(250, 20));
+            _jobDetail = Label(job, "", 10, Cream, TextAnchor.UpperRight, 1.4f);
+            Place(_jobDetail.rectTransform, new Vector2(1, 1), new Vector2(0, -40), new Vector2(250, 13));
+        }
+
+        void BuildRail()
+        {
+            var s = _app.Clipper.Settings;
+            _rail = Block(_safe, Plate);
+            var line = Block(_rail, Metal);
+            line.anchorMin = new Vector2(0, 1); line.anchorMax = Vector2.one; line.pivot = new Vector2(0.5f, 1);
+            line.offsetMin = new Vector2(0, -1); line.offsetMax = Vector2.zero;
+
+            int n = ClipperSettings.GuardNames.Length;
+            for (int i = 0; i < n; i++)
+            {
+                int index = i;
+                var cell = Block(_rail, Clear);
+                cell.anchorMin = new Vector2(i / (float)n, 0); cell.anchorMax = new Vector2((i + 1f) / n, 1);
+                cell.offsetMin = cell.offsetMax = Vector2.zero;
+                var teeth = Rect("teeth", cell).gameObject.AddComponent<CombTeeth>();
+                teeth.raycastTarget = false;
+                var tr = teeth.rectTransform;
+                tr.anchorMin = new Vector2(0, 1); tr.anchorMax = Vector2.one; tr.pivot = new Vector2(0.5f, 1);
+                var label = Label(cell, ClipperSettings.GuardNames[i], 17, Cream, TextAnchor.MiddleCenter);
+                Stretch(label.rectTransform);
+                label.rectTransform.offsetMax = new Vector2(0, -8);
+                Tap(cell, () => { s.guard = index; s.trimmer = false; });
+                _refresh.Add(() =>
+                {
+                    bool on = !s.trimmer && s.guard == index;
+                    label.color = on ? Burnt : Cream;
+                    label.fontSize = on ? 22 : 17;
+                    label.fontStyle = on ? FontStyle.Bold : FontStyle.Normal;
+                    teeth.color = on ? Burnt : Metal;
+                    tr.offsetMin = new Vector2(8, on ? -14 : -10); tr.offsetMax = new Vector2(-8, -1);
+                });
+            }
+
+            _length = Label(_safe, "", 27, Cream, TextAnchor.LowerLeft, 0f, FontStyle.Bold);
+
+            _lever = Block(_safe, Metal);
+            _leverGroup = _lever.gameObject.AddComponent<CanvasGroup>();
+            var levers = new[] { ("OPEN", Lever.Open), ("HALF", Lever.Half), ("CLOSED", Lever.Closed) };
+            for (int i = 0; i < 3; i++)
+            {
+                var (name, value) = levers[i];
+                var segment = Block(_lever, Coal);
+                Place(segment, new Vector2(0, 0.5f), new Vector2(1 + i * 60, 0), new Vector2(60, 30));
+                var label = Label(segment, name, 10, Cream, TextAnchor.MiddleCenter, 1.4f);
+                Stretch(label.rectTransform);
+                var image = segment.GetComponent<Image>();
+                Tap(segment, () => s.lever = value);
+                _refresh.Add(() =>
+                {
+                    bool on = s.lever == value;
+                    image.color = on ? Cream : Coal;
+                    label.color = on ? Coal : Cream;
+                });
+            }
+        }
+
+        void BuildTools()
+        {
+            var s = _app.Clipper.Settings;
+            _toolPlate = Rect("tools", _safe).gameObject.AddComponent<ClippedPlate>();
+            _toolPlate.color = Plate;
+            _toolPlate.edge = Copper;
+            _tools = _toolPlate.rectTransform;
+
+            Tool(0, "CLIPPER", Strokes.Clipper, () => s.trimmer = false, () => !s.trimmer);
+            Tool(1, "TRIMMER", Strokes.Trimmer, () => s.trimmer = true, () => s.trimmer);
+            Tool(2, "SCOOP", Strokes.Scoop, () => s.scoop = !s.scoop, () => s.scoop && !s.trimmer);
+            Tool(3, "PRECISE", Strokes.Precise, () => s.precision = !s.precision, () => s.precision);
+        }
+
+        void Tool(int slot, string name, Vector2[][] icon, Action run, Func<bool> on)
+        {
+            var cell = Block(_tools, Clear);
+            Place(cell, new Vector2(0.5f, 1), new Vector2(0, -12 - slot * 52), new Vector2(60, 52));
+            var glyph = Rect("icon", cell).gameObject.AddComponent<Strokes>();
+            glyph.paths = icon;
+            glyph.raycastTarget = false;
+            Place(glyph.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(24, 24));
+            var label = Label(cell, name, 8, Soft, TextAnchor.LowerCenter, 1.2f);
+            Place(label.rectTransform, new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(60, 10));
+            if (slot < 3)
+            {
+                var divider = Block(cell, Rule);
+                Place(divider, new Vector2(0.5f, 0), Vector2.zero, new Vector2(52, 1));
+            }
+            var fill = cell.GetComponent<Image>();
+            Tap(cell, run);
+            _refresh.Add(() =>
+            {
+                bool active = on();
+                fill.color = active ? Copper : Clear;
+                label.color = active ? Coal : Soft;
+                glyph.color = active ? Coal : Soft;
+            });
+        }
+
+        void BuildActions()
+        {
+            _actions = Rect("actions", _safe);
+            TextRow(_actions, 0, 74, "UNDO", () => _app.Field.Undo());
+            TextRow(_actions, 1, 74, "GUIDES", () => _app.ShowGuides = !_app.ShowGuides, () => _app.ShowGuides);
+            TextRow(_actions, 2, 74, "TURN", () => _app.Controls.RotateOnly = !_app.Controls.RotateOnly, () => _app.Controls.RotateOnly);
+            TextRow(_actions, 3, 74, "SCORE", () => _app.Score());
+            TextRow(_actions, 4, 74, "MENU", () => ShowMenu(!_menu.gameObject.activeSelf), () => _menu.gameObject.activeSelf);
+
+            _menu = Block(_safe, Coal);
+            var edge = Block(_menu, Copper);
+            edge.anchorMin = Vector2.zero; edge.anchorMax = new Vector2(0, 1); edge.pivot = new Vector2(0, 0.5f);
+            edge.offsetMin = Vector2.zero; edge.offsetMax = new Vector2(2, 0);
+            int row = 0;
+            void Item(string name, Action run, Func<bool> on = null) => TextRow(_menu, row++, 96, name, run, on);
+            Item("NEXT CUT", () => { NextTarget(); ShowMenu(false); });
+            Item("RESET", () => { _app.ResetHaircut(); ShowMenu(false); });
+            Item("LENGTH MAP", () => { _app.ShowLengthMap = !_app.ShowLengthMap; _app.ShowMistakes = false; }, () => _app.ShowLengthMap);
+            Item("SOUND", () => _app.Feedback.Sound = !_app.Feedback.Sound, () => _app.Feedback.Sound);
+            Item("HAIR FALL", () => _app.Feedback.Particles = !_app.Feedback.Particles, () => _app.Feedback.Particles);
+            Item("HAPTICS", () => _app.Feedback.Haptics = !_app.Feedback.Haptics, () => _app.Feedback.Haptics);
+            Item("LEFT HAND", () => { _app.LeftHanded = !_app.LeftHanded; LayoutSides(); }, () => _app.LeftHanded);
+            Item("STATS", () => _stats.gameObject.SetActive(!_stats.gameObject.activeSelf), () => _stats.gameObject.activeSelf);
+            _menu.gameObject.SetActive(false);
+        }
+
+        void ShowMenu(bool on) => _menu.gameObject.SetActive(on);
+
+        /// <summary>A plain word that does something; a copper rule under it shows it is on.</summary>
+        void TextRow(RectTransform column, int row, float width, string name, Action run, Func<bool> on = null)
+        {
+            var cell = Block(column, Clear);
+            Place(cell, new Vector2(0, 1), new Vector2(column == _menu ? 8 : 0, -row * 30 - (column == _menu ? 4 : 0)), new Vector2(width, 30));
+            var label = Label(cell, name, 11, Soft, TextAnchor.MiddleLeft, 1.8f);
+            Stretch(label.rectTransform);
+            var rule = Block(cell, Copper);
+            Place(rule, new Vector2(0, 0), new Vector2(0, 6), new Vector2(Mathf.Min(width, name.Length * 7.6f), 2));
+            rule.GetComponent<Image>().raycastTarget = false;
+            rule.gameObject.SetActive(false);
+            Tap(cell, run);
+            if (on != null)
+                _refresh.Add(() =>
+                {
+                    bool active = on();
+                    label.color = active ? Cream : Soft;
+                    rule.gameObject.SetActive(active);
+                });
         }
 
         /// <summary>The reference pictures of the asked-for cut; tap one for a large view that spins.</summary>
         void BuildCard()
         {
-            var top = new Vector2(0.5f, 1);
-            _card = Box(_safe, Panel);
-            _cardName = Label(_card, "", 10, Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
-            Place(_cardName.rectTransform, top, new Vector2(0, -3), new Vector2(90, 16));
+            _refs = Rect("references", _safe);
             for (int i = 0; i < 3; i++)
             {
-                var picture = Picture(_card, _app.Preview.Cards[i]);
-                Place(picture.rectTransform, top, new Vector2(0, -21 - i * 76), new Vector2(86, 74));
+                var picture = Picture(_refs, _app.Preview.Cards[i]);
+                Place(picture.rectTransform, new Vector2(0, 1), new Vector2(3, -i * 53), new Vector2(58, 50));
+                var mark = Block(_refs, Copper);
+                Place(mark, new Vector2(0, 1), new Vector2(0, -i * 53), new Vector2(3, 50));
                 float yaw = i == 0 ? 35f : i == 1 ? 90f : 180f;
-                picture.gameObject.AddComponent<UnityEngine.UI.Button>().onClick.AddListener(() =>
+                picture.gameObject.AddComponent<Button>().onClick.AddListener(() =>
                 {
                     _app.Preview.LargeYaw = yaw;
                     ShowLarge(true);
                 });
             }
 
-            _large = Box(_safe, Panel);
-            Place(_large, new Vector2(0.5f, 0.5f), new Vector2(0, -4), new Vector2(336, 320));
+            _large = Block(_safe, Coal);
+            Place(_large, new Vector2(0.5f, 0.5f), new Vector2(0, 26), new Vector2(316, 300));
             var view = Picture(_large, _app.Preview.Large);
-            Place(view.rectTransform, top, new Vector2(0, -8), new Vector2(320, 280));
+            Place(view.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(300, 262));
             view.gameObject.AddComponent<DragSpin>().Init(_app.Preview);
-            var hint = Label(_large, "drag to spin", 9, Dim, TextAnchor.MiddleLeft);
-            Place(hint.rectTransform, new Vector2(0, 0), new Vector2(12, 8), new Vector2(120, 20));
-            Button(_large, "Close", new Vector2(1, 0), new Vector2(-8, 4), new Vector2(76, 26), () => ShowLarge(false));
+            var hint = Label(_large, "DRAG TO SPIN", 9, Metal, TextAnchor.MiddleLeft, 1.4f);
+            Place(hint.rectTransform, new Vector2(0, 0), new Vector2(10, 4), new Vector2(140, 22));
+            Framed(_large, "CLOSE", new Vector2(1, 0), new Vector2(-8, 4), new Vector2(72, 24), () => ShowLarge(false));
             _large.gameObject.SetActive(false);
         }
 
         void BuildResults()
         {
             var top = new Vector2(0.5f, 1);
-            _results = Box(_safe, Panel);
+            _results = Block(_safe, Plate);
             // off to one side, so the head stays visible behind the verdict
-            Place(_results, new Vector2(0.5f, 0.5f), new Vector2(210, 6), new Vector2(196, 250));
-            _resultTitle = Label(_results, "", 20, Brass, TextAnchor.MiddleCenter, FontStyle.Bold);
-            Place(_resultTitle.rectTransform, top, new Vector2(0, -10), new Vector2(180, 28));
-            _resultBody = Label(_results, "", 11, Ink, TextAnchor.UpperCenter);
+            Place(_results, new Vector2(0.5f, 0.5f), new Vector2(210, 18), new Vector2(196, 236));
+            var edge = Block(_results, Copper);
+            Place(edge, top, Vector2.zero, new Vector2(196, 2));
+            _resultTitle = Label(_results, "", 26, Copper, TextAnchor.MiddleCenter, 1f, FontStyle.Bold);
+            Place(_resultTitle.rectTransform, top, new Vector2(0, -8), new Vector2(180, 30));
+            _resultBody = Label(_results, "", 11, Cream, TextAnchor.UpperCenter);
             _resultBody.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _resultBody.lineSpacing = 1.25f;
-            Place(_resultBody.rectTransform, top, new Vector2(0, -44), new Vector2(176, 126));
-            Button(_results, "Show mistakes", top, new Vector2(0, -176), new Vector2(160, 30),
-                   () => { _app.ShowMistakes = !_app.ShowMistakes; _app.ShowLengthMap = false; }, () => _app.ShowMistakes);
-            Button(_results, "Keep cutting", top, new Vector2(0, -212), new Vector2(160, 30), () => { _app.CloseReport(); _app.ShowMistakes = false; });
+            _resultBody.lineSpacing = 1.2f;
+            Place(_resultBody.rectTransform, top, new Vector2(0, -42), new Vector2(176, 118));
+            var mistakes = Framed(_results, "SHOW MISTAKES", top, new Vector2(0, -164), new Vector2(160, 30),
+                                  () => { _app.ShowMistakes = !_app.ShowMistakes; _app.ShowLengthMap = false; });
+            _refresh.Add(() =>
+            {
+                mistakes.fill.color = _app.ShowMistakes ? Cream : Coal;
+                mistakes.label.color = _app.ShowMistakes ? Coal : Cream;
+            });
+            Framed(_results, "KEEP CUTTING", top, new Vector2(0, -200), new Vector2(160, 30), () => { _app.CloseReport(); _app.ShowMistakes = false; });
             _results.gameObject.SetActive(false);
         }
 
@@ -188,14 +302,25 @@ namespace FadeDistrict
             _large.gameObject.SetActive(on);
         }
 
-        void LayoutColumns()
+        /// <summary>Swaps everything that belongs to a hand when the player changes sides.</summary>
+        void LayoutSides()
         {
-            float tool = _app.LeftHanded ? 0f : 1f, other = 1f - tool;
-            float Inset(float side, float x) => side > 0.5f ? -x : x;
-            Place(_toolColumn, new Vector2(tool, 0.5f), new Vector2(Inset(tool, 10), 14), new Vector2(86, 256));
-            Place(_actionColumn, new Vector2(other, 0.5f), new Vector2(Inset(other, 10), 14), new Vector2(86, 266));
-            Place(_settings, new Vector2(other, 0.5f), new Vector2(Inset(other, 102), -12), new Vector2(86, 170));
-            Place(_card, new Vector2(other, 0.5f), new Vector2(Inset(other, 102), 14), new Vector2(94, 252));
+            bool left = _app.LeftHanded;
+            float tool = left ? 0f : 1f, other = 1f - tool;
+            float Toward(float side, float x) => side > 0.5f ? -x : x;
+
+            Place(_tools, new Vector2(tool, 1), new Vector2(0, -68), new Vector2(60, 232));
+            _toolPlate.Mirrored = left;
+            Place(_refs, new Vector2(other, 1), new Vector2(Toward(other, 14), -60), new Vector2(61, 156));
+            Place(_actions, new Vector2(other, 0), new Vector2(Toward(other, 16), 10), new Vector2(74, 150));
+            Place(_menu, new Vector2(other, 0), new Vector2(Toward(other, 92), 62), new Vector2(110, 248));
+
+            _rail.anchorMin = Vector2.zero; _rail.anchorMax = new Vector2(1, 0); _rail.pivot = new Vector2(0.5f, 0);
+            _rail.offsetMin = new Vector2(left ? 74 : 170, 0);
+            _rail.offsetMax = new Vector2(left ? -170 : -74, 56);
+            Place(_length.rectTransform, new Vector2(other, 0), new Vector2(Toward(other, 170), 60), new Vector2(110, 30));
+            _length.alignment = left ? TextAnchor.LowerRight : TextAnchor.LowerLeft;
+            Place(_lever, new Vector2(tool, 0), new Vector2(Toward(tool, 74), 62), new Vector2(182, 32));
         }
 
         void ApplySafeArea()
@@ -210,23 +335,28 @@ namespace FadeDistrict
         {
             foreach (var r in _refresh) r();
             var s = _app.Clipper.Settings;
-            string guard = s.guard == 0 ? "No guard" : "Guard " + ClipperSettings.GuardNames[s.guard];
-            _readout.text = s.trimmer ? "T-blade trimmer  ·  to the skin" + (s.precision ? "  ·  precision" : "")
-                          : $"{guard}  ·  lever {s.lever.ToString().ToLower()}  ·  {s.LengthMm:0.0#} mm"
-                            + (s.scoop ? "  ·  scoop" : "") + (s.precision ? "  ·  precision" : "");
+            _length.text = $"{(s.trimmer ? 0.2f : s.LengthMm):0.0#} <size=11><color=#B0714A>MM</color></size>";
+            _leverGroup.alpha = s.trimmer ? 0.35f : 1f;
 
             var target = _app.Target;
-            _request.text = target == null ? "Free practice" : $"Customer: “{target.Style.request}”";
-            _cardName.text = target?.Style.name.ToUpper() ?? "";
-            _card.gameObject.SetActive(target != null && !_settings.gameObject.activeSelf);
+            if (target == null) { _jobName.text = "FREE PRACTICE"; _jobDetail.text = "TAP TO SEAT A CUSTOMER"; }
+            else
+            {
+                // "Mid skin fade, clean blend. Guard 5 on top." -> the cut, then the rest
+                var request = target.Style.request;
+                int comma = request.IndexOf(',');
+                _jobName.text = request.Substring(0, comma).ToUpper();
+                _jobDetail.text = request.Substring(comma + 1).Trim().TrimEnd('.').ToUpper();
+            }
+            _refs.gameObject.SetActive(target != null);
             if (target == null) ShowLarge(false);
 
             var report = _app.Report;
             _results.gameObject.SetActive(report != null);
             if (report == null) return;
             _resultTitle.text = $"{report.overall} / 100";
-            _resultBody.text = $"{report.Stars} of 5 stars\nLength accuracy  {report.accuracy}\nBlend  {report.blend}\n"
-                             + $"Symmetry  {report.symmetry}\nTime  {(int)report.seconds / 60}:{(int)report.seconds % 60:00}\n{report.tip}";
+            _resultBody.text = $"{report.Stars} OF 5 STARS\nLENGTH  {report.accuracy}\nBLEND  {report.blend}\n"
+                             + $"SYMMETRY  {report.symmetry}\nTIME  {(int)report.seconds / 60}:{(int)report.seconds % 60:00}\n{report.tip}";
         }
 
         void Update()
@@ -276,17 +406,15 @@ namespace FadeDistrict
             return image;
         }
 
-        RectTransform Box(Transform parent, Color color)
+        /// <summary>A square-cornered slab. A clear one is still a touch target.</summary>
+        static RectTransform Block(Transform parent, Color color)
         {
-            var r = Rect("box", parent);
-            var img = r.gameObject.AddComponent<Image>();
-            img.sprite = _round;
-            img.type = Image.Type.Sliced;
-            img.color = color;
+            var r = Rect("block", parent);
+            r.gameObject.AddComponent<Image>().color = color;
             return r;
         }
 
-        Text Label(Transform parent, string text, int size, Color color, TextAnchor anchor, FontStyle style = FontStyle.Normal)
+        Text Label(Transform parent, string text, int size, Color color, TextAnchor anchor, float tracking = 0f, FontStyle style = FontStyle.Normal)
         {
             var r = Rect("label", parent);
             var t = r.gameObject.AddComponent<Text>();
@@ -299,52 +427,31 @@ namespace FadeDistrict
             t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
+            if (tracking > 0f) r.gameObject.AddComponent<Tracking>().spacing = tracking;
             return t;
         }
 
-        void Button(Transform parent, string name, Vector2 anchor, Vector2 offset, Vector2 size, System.Action run,
-                    Func<bool> on = null, int fontSize = 12)
+        void Tap(RectTransform r, Action run)
         {
-            var r = Box(parent, Chip);
-            Place(r, anchor, offset, size);
-            var button = r.gameObject.AddComponent<UnityEngine.UI.Button>();
-            var label = Label(r, name, fontSize, Ink, TextAnchor.MiddleCenter);
-            Stretch(label.rectTransform);
-            var image = r.GetComponent<Image>();
-            var colors = button.colors;
-            colors.highlightedColor = Color.white;
-            colors.selectedColor = Color.white;
-            colors.pressedColor = new Color(0.75f, 0.75f, 0.75f);
-            button.colors = colors;
+            var button = r.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
             button.onClick.AddListener(() => { run(); Refresh(); });
-            if (on != null)
-                _refresh.Add(() =>
-                {
-                    bool active = on();
-                    image.color = active ? Brass : Chip;
-                    label.color = active ? new Color(0.09f, 0.07f, 0.05f) : Ink;
-                });
         }
 
-        static Sprite RoundSprite(int size, int radius)
+        (Image fill, Text label) Framed(Transform parent, string name, Vector2 anchor, Vector2 offset, Vector2 size, Action run)
         {
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-            var pixels = new Color32[size * size];
-            for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-            {
-                float dx = Mathf.Max(radius - (x + 0.5f), x + 0.5f - (size - radius), 0f);
-                float dy = Mathf.Max(radius - (y + 0.5f), y + 0.5f - (size - radius), 0f);
-                float a = Mathf.Clamp01(radius - Mathf.Sqrt(dx * dx + dy * dy) + 0.5f);
-                pixels[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255));
-            }
-            tex.SetPixels32(pixels);
-            tex.Apply();
-            return Sprite.Create(tex, new UnityEngine.Rect(0, 0, size, size), Vector2.one * 0.5f, 100f * size / 48f * 1.6f, 0,
-                                 SpriteMeshType.FullRect, Vector4.one * radius);
+            var frame = Block(parent, Metal);
+            Place(frame, anchor, offset, size);
+            var inner = Block(frame, Coal);
+            Stretch(inner);
+            inner.offsetMin = Vector2.one;
+            inner.offsetMax = -Vector2.one;
+            var label = Label(inner, name, 11, Cream, TextAnchor.MiddleCenter, 1.6f);
+            Stretch(label.rectTransform);
+            Tap(frame, run);
+            return (inner.GetComponent<Image>(), label);
         }
     }
-
     /// <summary>Dragging across the large reference view walks around it.</summary>
     public class DragSpin : MonoBehaviour, IDragHandler
     {

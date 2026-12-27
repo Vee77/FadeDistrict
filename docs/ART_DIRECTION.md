@@ -18,6 +18,9 @@ Source: `BRIEF_2_ART_AND_MONETIZATION.md`. An independent Arizona barbershop: st
 - Condensed uppercase type for tool names, plain type for reading, handwritten only for appointment notes.
 - Original icons drawn for this game. No real brands, artwork or music without permission.
 
+## Chosen interface: Station (2026-12-27)
+Dark tool metal; guards on a comb-tooth rail; clipped copper-edged tool plate; plain text actions; icons drawn in code (`StationGraphics.cs`). Sample B (paper ticket) was not chosen. Type is a system face (Bahnschrift on Windows, DIN Condensed on iOS) until a licensed font is approved.
+
 ## Where the prototype stands against the eight goals
 | Goal | State |
 | --- | --- |
@@ -28,7 +31,7 @@ Source: `BRIEF_2_ART_AND_MONETIZATION.md`. An independent Arizona barbershop: st
 | Audio and haptics | Basic synthesised sound; haptics untested |
 | Touch controls | Tested with simulated fingers only |
 | Mobile performance | Not measured (no iPhone build yet) |
-| Distinctive look | Not started: the interface is still generic |
+| Distinctive look | Started: Station interface built; shop, lighting and characters not yet |
 
 ## Monetization (policy only, nothing built)
 Free to play; full haircutting and career without paying. Optional rewarded ads (never during a cut), one-time cosmetics, possible $9.99 supporter pack. No subscriptions, energy limits, paid random boxes or pay-to-win. Values stay in configuration; nothing goes live without the owner's approval.

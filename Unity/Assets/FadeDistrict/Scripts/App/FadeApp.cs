@@ -53,9 +53,24 @@ namespace FadeDistrict
             if (freshHead) ResetHaircut();
         }
 
+        static bool _started_once;
+        static bool Testing => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-autotest") >= 0;
+
+        void Save()
+        {
+            if (Field != null && !Testing) ChairSave.Write(CustomerIndex, TargetIndex, Field.Length);
+        }
+
+        void OnApplicationPause(bool paused) { if (paused) Save(); }
+        void OnApplicationFocus(bool focused) { if (!focused) Save(); }
+        void OnApplicationQuit() => Save();
+
         public void NextCustomer()
         {
             CustomerIndex = (CustomerIndex + 1) % Customer.All.Length;
+            var next = Customer.All[CustomerIndex];
+            Field = null;                       // the man leaving must not be saved over the next one
+            if (!Testing) ChairSave.Forget();
             UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
         }
 
@@ -99,6 +114,16 @@ namespace FadeDistrict
             QualitySettings.vSyncCount = 0;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
 
+            // the first start of a session picks up whoever was left in the chair (never during automated tests)
+            float[] saved = null;
+            int savedStyle = -1;
+            if (!_started_once && System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-autotest") < 0)
+            {
+                var lengths = new float[HairField.Size * HairField.Size];
+                if (ChairSave.Read(out var man, out savedStyle, lengths)) { saved = lengths; CustomerIndex = man; }
+            }
+            _started_once = true;
+
             var who = Customer;
             Head = HeadData.Load(heads[CustomerIndex].bytes);
             skinMaterial = new Material(skinMaterial);
@@ -137,7 +162,8 @@ namespace FadeDistrict
             Orbit.Camera.cullingMask = ~(1 << TargetPreview.Layer);
             RenderPipelineManager.beginCameraRendering += LightFor;
             gameObject.AddComponent<PracticeUI>().Init(this);
-            SelectTarget(who.usualCut, false);
+            SelectTarget(saved != null ? savedStyle : who.usualCut, false);
+            if (saved != null) { Field.Restore(saved); Debug.Log($"FDSAVE restored {Customer.name}"); }
             AutoTest.AttachIfRequested(this);
         }
 

@@ -176,6 +176,15 @@ namespace FadeDistrict
             _app.Score();
             Check("score: an uncut head rates badly", _app.Report.overall < 40, Line(_app.Report));
             _app.CloseReport();
+            var nothing = new float[field.Length.Length];
+            for (int style = 0; style < FadeStyle.All.Length; style++)
+            {
+                _app.SelectTarget(style);
+                field.ShortenTo(nothing, p => true);
+                _app.Score();
+                Check($"score: shaving it all off fails the {FadeStyle.All[style].name}", _app.Report.overall <= 25, Line(_app.Report));
+            }
+            _app.SelectTarget(1);
             yield return Shot("8_guides", 90f, 4f, 0.70f);
 
             // open the large reference view the way a player does, by tapping a card picture
@@ -204,6 +213,17 @@ namespace FadeDistrict
             tap("MENU"); tap("LEFT HAND"); tap("MENU");
             Check("menu: switches back", !_app.LeftHanded, "");
 
+            var file = Path.Combine(_dir, "chair.bin");
+            var back = new float[field.Length.Length];
+            field.ShortenTo(_app.Target.Exact, p => true);
+            var kept = (float[])field.Length.Clone();
+            ChairSave.Write(2, 1, field.Length, file);
+            bool read = ChairSave.Read(out var man, out var card, back, file);
+            field.ResetHaircut();
+            if (read) field.Restore(back);
+            Check("save: the haircut and customer come back", read && man == 2 && card == 1 && Same(kept, field.Length), $"{new FileInfo(file).Length / 1024} KB");
+            File.WriteAllText(file, "junk");
+            Check("save: a broken file is ignored", !ChairSave.Read(out man, out card, back, file), "");
             field.ShortenTo(_app.Target.Exact, p => true);
             var canvas = FindFirstObjectByType<Canvas>();
             canvas.enabled = false;                    // a clean frame for interface design work

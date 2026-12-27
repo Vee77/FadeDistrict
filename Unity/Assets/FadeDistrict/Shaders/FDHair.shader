@@ -39,7 +39,7 @@ Shader "FadeDistrict/Hair"
 
             float3 Curve(float3 root, float3 d0, float3 d1, float3 clump, float len, float t)
             {
-                return root + len * (d0 * t + (d1 - d0) * (0.5 * t * t)) + clump * (t * t * saturate((len - 0.007) / 0.020) * 1.05);
+                return root + len * (d0 * t + (d1 - d0) * (0.5 * t * t)) + clump * (t * t * saturate((len - 0.011) / 0.028) * 1.05);
             }
 
             float3 Coil(Strand s, float3 side, float t)
@@ -57,7 +57,7 @@ Shader "FadeDistrict/Hair"
                 float len = FDHairLength(float2(s.u, s.v) + (float2(frac(s.rand * 29.3), frac(s.rand * 53.9)) - 0.5) * (6.0 / _FDSize));
                 if (FDHairLength(float2(s.u, s.v)) < 0.0004) len = 0;   // trimmed edges stay sharp
                 len *= 0.90 + 0.18 * frac(s.rand * 7.31);       // natural variation
-                len *= lerp(1.0, 0.80 + 0.32 * s.lock_, saturate((len - 0.009) / 0.016));   // locks differ on longer hair
+                len *= lerp(1.0, 0.80 + 0.32 * s.lock_, saturate((len - 0.013) / 0.022));   // locks differ on longer hair
                 if (len < 0.0008 || _FDShowMap > 0.5)          // skin-level: the scalp shader draws it
                 {
                     o.positionCS = float4(2, 2, 2, 1);
@@ -102,7 +102,7 @@ Shader "FadeDistrict/Hair"
                 o.tangent = TransformObjectToWorldDir(tangent);
                 o.n = TransformObjectToWorldNormal(s.normal);
                 o.tr = float2(t, s.rand);
-                o.look = float2(saturate(len / 0.012), s.lock_);
+                o.look = float2(saturate(len / 0.012), lerp(0.47, s.lock_, saturate((len - 0.013) / 0.022)));   // freshly cut hair is even
                 o.guide = FDGuideLine(s.root, 0.0006);
                 return o;
             }

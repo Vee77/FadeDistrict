@@ -146,10 +146,12 @@ namespace FadeDistrict
             r.blend = Percent(1f - (float)lines / Mathf.Max(pairs, 1) * 16f);
             r.symmetry = Percent(1f - (float)uneven / Mathf.Max(mirrored, 1) * 2.5f);
             // a smooth, even head of uncut hair is not a fade: blend and symmetry only count as far as the lengths are right
-            float earned = Mathf.Clamp01(r.accuracy / 70f);
+            float earned = Mathf.Clamp01((r.accuracy - 30f) / 45f);
             r.blend = Mathf.RoundToInt(r.blend * earned);
             r.symmetry = Mathf.RoundToInt(r.symmetry * earned);
             r.overall = Mathf.RoundToInt(r.accuracy * 0.55f + r.blend * 0.28f + r.symmetry * 0.17f);
+            // hair cannot be put back: a little overcutting is forgiven, a shaved head is not a haircut
+            r.overall = Mathf.RoundToInt(r.overall * (1f - Mathf.Clamp01((r.shortShare - 0.12f) * 1.1f)));
             r.tip = Tip(r, longAt, shortAt, total);
             return r;
         }

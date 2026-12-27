@@ -175,6 +175,16 @@ namespace FadeDistrict
             return true;
         }
 
+        /// <summary>Puts a saved haircut back. Saved hair can only be shorter than what he walked in with.</summary>
+        public void Restore(float[] saved)
+        {
+            for (int i = 0; i < Length.Length; i++)
+                if (Density[i] > 0f) Length[i] = Mathf.Min(saved[i], _initial[i]);
+            _undo.Clear();
+            _stroke = null;
+            MarkAll();
+        }
+
         /// <summary>Test hook: puts exact lengths on the head (only ever shortening).</summary>
         public void ShortenTo(float[] wanted, System.Func<Vector3, bool> where)
         {

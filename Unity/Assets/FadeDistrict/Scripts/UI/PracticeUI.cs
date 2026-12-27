@@ -21,7 +21,8 @@ namespace FadeDistrict
 
         FadeApp _app;
         Font _font;
-        RectTransform _safe, _tools, _refs, _actions, _menu, _rail, _lever, _large, _results, _stats;
+        RectTransform _safe, _tools, _refs, _actions, _menu, _rail, _lever, _large, _results, _compare, _stats;
+        RawImage[] _shots;
         ClippedPlate _toolPlate;
         CanvasGroup _leverGroup;
         Text _length, _jobName, _jobDetail, _statsText, _resultTitle, _resultBody;
@@ -65,6 +66,7 @@ namespace FadeDistrict
             BuildActions();
             BuildCard();
             BuildResults();
+            BuildCompare();
 
             _stats = Block(_safe, Plate);
             Place(_stats, new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(330, 42));
@@ -270,7 +272,7 @@ namespace FadeDistrict
             var top = new Vector2(0.5f, 1);
             _results = Block(_safe, Plate);
             // off to one side, so the head stays visible behind the verdict
-            Place(_results, new Vector2(0.5f, 0.5f), new Vector2(210, 30), new Vector2(196, 268));
+            Place(_results, new Vector2(0.5f, 0.5f), new Vector2(210, 22), new Vector2(196, 304));
             var edge = Block(_results, Copper);
             Place(edge, top, Vector2.zero, new Vector2(196, 2));
             _resultTitle = Label(_results, "", 26, Copper, TextAnchor.MiddleCenter, 1f, FontStyle.Bold);
@@ -286,8 +288,37 @@ namespace FadeDistrict
                 mistakes.fill.color = _app.ShowMistakes ? Cream : Coal;
                 mistakes.label.color = _app.ShowMistakes ? Coal : Cream;
             });
-            Framed(_results, "KEEP CUTTING", top, new Vector2(0, -232), new Vector2(160, 30), () => { _app.CloseReport(); _app.ShowMistakes = false; });
+            Framed(_results, "BEFORE & AFTER", top, new Vector2(0, -232), new Vector2(160, 30), ShowCompare);
+            Framed(_results, "KEEP CUTTING", top, new Vector2(0, -268), new Vector2(160, 30), () => { _app.CloseReport(); _app.ShowMistakes = false; });
             _results.gameObject.SetActive(false);
+        }
+
+        void BuildCompare()
+        {
+            var top = new Vector2(0.5f, 1);
+            _compare = Block(_safe, Coal);
+            Place(_compare, new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(520, 382));
+            var was = Label(_compare, "WALKED IN", 12, Soft, TextAnchor.MiddleCenter, 2f);
+            Place(was.rectTransform, top, new Vector2(-126, -8), new Vector2(240, 16));
+            var now = Label(_compare, "WALKING OUT", 12, Copper, TextAnchor.MiddleCenter, 2f, FontStyle.Bold);
+            Place(now.rectTransform, top, new Vector2(126, -8), new Vector2(240, 16));
+            _shots = new RawImage[4];
+            for (int i = 0; i < 4; i++)
+            {
+                _shots[i] = Picture(_compare, null);
+                Place(_shots[i].rectTransform, top, new Vector2(i < 2 ? -126 : 126, -28 - (i % 2) * 162), new Vector2(182, 157));
+            }
+            Framed(_compare, "DONE", new Vector2(0.5f, 0), new Vector2(0, 5), new Vector2(120, 24), () => _compare.gameObject.SetActive(false));
+            _compare.gameObject.SetActive(false);
+        }
+
+        void ShowCompare()
+        {
+            _app.TakeBeforeAndAfter();
+            var p = _app.Preview;
+            _shots[0].texture = p.Then[0]; _shots[1].texture = p.Then[1];
+            _shots[2].texture = p.Now[0]; _shots[3].texture = p.Now[1];
+            _compare.gameObject.SetActive(true);
         }
 
         void NextTarget()

@@ -76,6 +76,14 @@ namespace FadeDistrict
 
         public void CloseReport() => Report = null;
 
+        /// <summary>Photographs him as he walked in and as he is now.</summary>
+        public void TakeBeforeAndAfter()
+        {
+            var before = new float[Field.Length.Length];
+            for (int i = 0; i < before.Length; i++) before[i] = Field.Initial(i);
+            Preview.Compare(before, Field.Length);
+        }
+
         public bool ShowLengthMap;
         public bool LeftHanded;
 

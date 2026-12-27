@@ -78,16 +78,59 @@ namespace FadeDistrict
             cam.transform.SetPositionAndRotation(new Vector3(0f, 0.002f, 0f) - rotation * Vector3.forward * 0.56f, rotation);
         }
 
-        public bool Owns(Camera camera) => System.Array.IndexOf(_cameras, camera) >= 0;
+        /// <summary>Before and after: side then back, as he walked in and as he is now.</summary>
+        public readonly RenderTexture[] Then = new RenderTexture[2], Now = new RenderTexture[2];
+        public bool Comparing => _jobs.Count > 0;
+
+        readonly Queue<(float[] lengths, RenderTexture into, float yaw)> _jobs = new();
+        int _jobFrame;
+        float[] _cardLengths;
+
+        public void Compare(float[] before, float[] after)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                if (!Then[i]) Then[i] = new RenderTexture(440, 380, 24) { antiAliasing = 4 };
+                if (!Now[i]) Now[i] = new RenderTexture(440, 380, 24) { antiAliasing = 4 };
+            }
+            _jobs.Clear();
+            _jobFrame = 0;
+            _jobs.Enqueue((before, Then[0], 100f));
+            _jobs.Enqueue((before, Then[1], 180f));
+            _jobs.Enqueue(((float[])after.Clone(), Now[0], 100f));
+            _jobs.Enqueue(((float[])after.Clone(), Now[1], 180f));
+        }
+
+        /// <summary>One comparison picture at a time, borrowing the large view's camera.</summary>
+        void Develop()
+        {
+            var job = _jobs.Peek();
+            var cam = _cameras[3];
+            if (_jobFrame == 0) _length.SetData(job.lengths);
+            cam.targetTexture = job.into;
+            cam.enabled = true;
+            Aim(cam, job.yaw, 6f);
+            _app.Hair.Draw(cam, _hair, Layer);
+            for (int i = 0; i < 3; i++) _cameras[i].enabled = false;
+            if (++_jobFrame < 3) return;
+            _jobFrame = 0;
+            _jobs.Dequeue();
+            if (_jobs.Count > 0) return;
+            cam.targetTexture = Large;
+            cam.enabled = false;
+            if (_cardLengths != null) { _length.SetData(_cardLengths); _cardFrames = 4; }
+        }
 
         public void Show(TargetHaircut target)
         {
+            _cardLengths = target.Exact;
             _length.SetData(target.Exact);
             _cardFrames = 4;                         // the pictures only need drawing when the target changes
         }
 
         public void Tick()
         {
+            if (_jobs.Count > 0) { Develop(); return; }
             bool cards = _cardFrames > 0;
             if (cards) _cardFrames--;
             for (int i = 0; i < _cameras.Length; i++)
@@ -106,6 +149,8 @@ namespace FadeDistrict
             foreach (var m in _materials) Destroy(m);
             foreach (var t in Cards) if (t) t.Release();
             if (Large) Large.Release();
+            foreach (var t in Then) if (t) t.Release();
+            foreach (var t in Now) if (t) t.Release();
         }
     }
 }

@@ -158,6 +158,14 @@ namespace FadeDistrict
             _app.ShowMistakes = true;
             yield return Shot("7_mistakes", 90f, 4f, 0.70f);
             _app.ShowMistakes = false;
+            foreach (var button in FindObjectsByType<UnityEngine.UI.Button>(FindObjectsInactive.Exclude))
+                if (button.GetComponentInChildren<UnityEngine.UI.Text>()?.text == "BEFORE & AFTER") button.onClick.Invoke();
+            Check("before and after: pictures are taken", _app.Preview.Comparing, "");
+            yield return new WaitForSeconds(0.6f);
+            Check("before and after: finished", !_app.Preview.Comparing && _app.Preview.Now[0] != null, "");
+            yield return Shot("23_before_after", 90f, 4f, 0.70f);
+            foreach (var button in FindObjectsByType<UnityEngine.UI.Button>(FindObjectsInactive.Exclude))
+                if (button.GetComponentInChildren<UnityEngine.UI.Text>()?.text == "DONE") button.onClick.Invoke();
             _app.CloseReport();
 
             _app.SelectTarget(2, false);

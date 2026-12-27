@@ -97,6 +97,7 @@ Shader "FadeDistrict/Skin"
                 float grain = lerp(1.0, 0.62 + dots * 1.35, 0.55 * (1 - smoothstep(3, 9, mm)));
                 // thin stubble reads as a cool grey shadow, longer hair takes the hair colour
                 float3 stubbleColour = lerp(float3(0.060, 0.052, 0.054), _FDHairColor.rgb, smoothstep(1.0, 8.0, mm));
+                stubbleColour = min(stubbleColour, skin * 0.42);     // on dark skin hair is still the darker thing
                 float cover = amount * density;
                 float3 col = lerp(skin, stubbleColour, saturate(amount * grain) * density);
 
@@ -110,7 +111,7 @@ Shader "FadeDistrict/Skin"
                              + _FDFillColor.rgb * saturate(dot(n, _FDFillDir.xyz) * 0.6 + 0.4)
                              + FDAmbient(n);
                 float3 view = normalize(_WorldSpaceCameraPos - i.ws);
-                float spec = pow(saturate(dot(n, normalize(key.direction + view))), 28) * 0.07 * shade * (1 - cover);
+                float spec = pow(saturate(dot(n, normalize(key.direction + view))), 28) * 0.07 * shade * (1 - cover) * (1 - 0.75 * density);     // a scalp is not oiled
                 float rim = pow(1 - saturate(dot(n, view)), 3) * saturate(dot(n, _FDRimDir.xyz) * 0.5 + 0.5);
                 float3 result = col * light + spec * key.color + rim * _FDRimColor.rgb * (col + 0.05);
 

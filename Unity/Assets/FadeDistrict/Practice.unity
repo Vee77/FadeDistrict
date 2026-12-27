@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &1710730472
+--- !u!1 &677844028
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,8 +127,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1710730474}
-  - component: {fileID: 1710730473}
+  - component: {fileID: 677844030}
+  - component: {fileID: 677844029}
   m_Layer: 0
   m_Name: Fade District
   m_TagString: Untagged
@@ -136,19 +136,36 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1710730473
+--- !u!114 &677844029
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1710730472}
+  m_GameObject: {fileID: 677844028}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a5c1224915a856e47a06d98f9284cb6e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FadeDistrict.FadeApp
-  headBytes: {fileID: 4900000, guid: f5b0a17d0ca373647b48af8ba575fcd3, type: 3}
+  heads:
+  - {fileID: 4900000, guid: f5b0a17d0ca373647b48af8ba575fcd3, type: 3}
+  - {fileID: 4900000, guid: 3a15eb9cc900d304792d6f1a09739a28, type: 3}
+  - {fileID: 4900000, guid: 5f84c0b26a820774298ca23ad5ecf1a4, type: 3}
+  - {fileID: 4900000, guid: 28f307f15f2629a41b71c6f507191995, type: 3}
+  - {fileID: 4900000, guid: c8b79803f00b5d94db961a2d1141a795, type: 3}
+  skins:
+  - {fileID: 2800000, guid: e06a4776e0bc0814aad62f439912a4f5, type: 3}
+  - {fileID: 2800000, guid: 335c1514f4721604abcbda1fdc764f74, type: 3}
+  - {fileID: 2800000, guid: 0fbadca9b7f78c94b94f3a7de943de8d, type: 3}
+  - {fileID: 2800000, guid: ae89991c2379b804ba4021de46ae79b9, type: 3}
+  - {fileID: 2800000, guid: e93bc9088e194fa4e9bfeebb3cb61b0a, type: 3}
+  eyes:
+  - {fileID: 2800000, guid: ea23f4f0fc2233e41a009e03f1a2743d, type: 3}
+  - {fileID: 2800000, guid: c7c603644b0019d49ba6bf7483f0f320, type: 3}
+  - {fileID: 2800000, guid: 76d8b609e93087b40a051d6589be2b9a, type: 3}
+  - {fileID: 2800000, guid: f1926bd76cd661a4d830ce4e7180bcc2, type: 3}
+  - {fileID: 2800000, guid: 9409c565f8817674ba5bd300c7448f8b, type: 3}
   skinMaterial: {fileID: 2100000, guid: 742f193b848cac14e82537b0575aed82, type: 2}
   hairMaterial: {fileID: 2100000, guid: 6a8d299428df05948a6d9b1689b8f8b3, type: 2}
   eyeMaterial: {fileID: 2100000, guid: df491d8d5c38b194199098ab0104cdc5, type: 2}
@@ -164,13 +181,13 @@ MonoBehaviour:
   ShowLengthMap: 0
   LeftHanded: 0
   ForceCursor: 0
---- !u!4 &1710730474
+--- !u!4 &677844030
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1710730472}
+  m_GameObject: {fileID: 677844028}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -183,4 +200,4 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1710730474}
+  - {fileID: 677844030}

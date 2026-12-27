@@ -30,9 +30,29 @@ namespace FadeDistrict
             new(106, 0.026f), new(116, 0.012f), new(126, -0.018f), new(140, -0.043f), new(160, -0.052f), new(180, -0.056f)
         };
 
+        static float _recede, _forehead, _earShift, _density = 1f;
+        const float ReferenceEarTop = 0.0165f;      // ear height above the eyes on the head the hairline was drawn on
+
+        /// <summary>Fits the hairline to the customer: his temples, his forehead, his ears.</summary>
+        public static void Fit(float recede, float forehead, float earTopAboveEyes, float density)
+        {
+            _recede = recede;
+            _forehead = forehead;
+            _earShift = Mathf.Clamp(earTopAboveEyes - ReferenceEarTop, -0.012f, 0.012f);
+            _density = density;
+        }
+
         public static float HairlineHeight(float degreesFromFace)
         {
             float a = Mathf.Abs(degreesFromFace);
+            float shift = _forehead * (1f - Mathf.InverseLerp(20f, 60f, a))                    // front
+                        + _recede * Mathf.Clamp01(1f - Mathf.Abs(a - 38f) / 26f)               // temples
+                        + _earShift * Mathf.Clamp01(1f - Mathf.Abs(a - 92f) / 34f);            // around the ear
+            return shift + Base(a);
+        }
+
+        static float Base(float a)
+        {
             for (int i = 1; i < Hairline.Length; i++)
                 if (a <= Hairline[i].x)
                     return Mathf.Lerp(Hairline[i - 1].y, Hairline[i].y, Mathf.InverseLerp(Hairline[i - 1].x, Hairline[i].x, a));
@@ -47,7 +67,10 @@ namespace FadeDistrict
             float wobble = (Mathf.PerlinNoise(p.x * 260f + 11f, p.z * 260f + p.y * 190f) - 0.5f) * 0.0045f
                          + (Mathf.PerlinNoise(p.x * 900f + 3f, p.y * 900f + p.z * 700f) - 0.5f) * 0.002f;
             float above = p.y - eyeY - HairlineHeight(phi) + wobble;
-            return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.0025f, 0.0045f, above));
+            float edge = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.0025f, 0.0045f, above));
+            // thinning shows on the crown and the front first; the sides keep their hair
+            float crown = Mathf.InverseLerp(eyeY + 0.055f, eyeY + 0.09f, p.y);
+            return edge * Mathf.Lerp(1f, _density, 0.35f + 0.65f * crown);
         }
     }
 }

@@ -8,7 +8,11 @@ namespace FadeDistrict
     public class FadeApp : MonoBehaviour
     {
         [Header("Set by Editor/Build.cs")]
-        public TextAsset headBytes;
+        public TextAsset[] heads;
+        public Texture2D[] skins, eyes;
+        /// <summary>Kept across the scene reload that seats the next man.</summary>
+        public static int CustomerIndex;
+        public Customer Customer => Customer.All[CustomerIndex];
         public Material skinMaterial, hairMaterial, eyeMaterial, browMaterial, lashMaterial, capeMaterial, backdropMaterial,
                         metalMaterial, clippingMaterial;
         public VolumeProfile volume;
@@ -49,6 +53,12 @@ namespace FadeDistrict
             if (freshHead) ResetHaircut();
         }
 
+        public void NextCustomer()
+        {
+            CustomerIndex = (CustomerIndex + 1) % Customer.All.Length;
+            UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+        }
+
         public void ResetHaircut()
         {
             Field.ResetHaircut();
@@ -81,8 +91,17 @@ namespace FadeDistrict
             QualitySettings.vSyncCount = 0;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
 
-            Head = HeadData.Load(headBytes.bytes);
-            Field = new HairField(Head);
+            var who = Customer;
+            Head = HeadData.Load(heads[CustomerIndex].bytes);
+            skinMaterial = new Material(skinMaterial);
+            skinMaterial.SetTexture("_BaseMap", skins[CustomerIndex]);
+            eyeMaterial = new Material(eyeMaterial);
+            eyeMaterial.SetTexture("_BaseMap", eyes[CustomerIndex]);
+            eyeMaterial.SetColor("_Color", who.eyeTint);
+            browMaterial = new Material(browMaterial);
+            browMaterial.SetColor("_Color", who.brow);
+            ScalpMap.Fit(who.recede, who.forehead, Head.earTopY - Head.eyeY, who.density);
+            Field = new HairField(Head, who.sideLength, who.topLength);
             Clipper = new ClipperTool(Field);
             Hair = new HairRenderer(Field, Head, hairMaterial, DefaultStrandCount);
 
@@ -104,20 +123,27 @@ namespace FadeDistrict
             Orbit.Camera.cullingMask = ~(1 << TargetPreview.Layer);
             RenderPipelineManager.beginCameraRendering += LightFor;
             gameObject.AddComponent<PracticeUI>().Init(this);
+            SelectTarget(who.usualCut, false);
             AutoTest.AttachIfRequested(this);
         }
 
+        public CustomerLife Life { get; private set; }
+
         void BuildHead()
         {
+            var meshes = new Mesh[Head.parts.Length];
+            Head.parts[0].TrimUnderCape(Head.eyeY - 0.142f);
             var materials = new[] { skinMaterial, eyeMaterial, browMaterial, lashMaterial };
             for (int i = 0; i < Head.parts.Length; i++)
             {
                 var go = new GameObject(Head.parts[i].name);
-                var mesh = Head.parts[i].ToMesh();
+                if (i == 1) Head.parts[i].DropCornea();
+                if (i == 2) Head.parts[i].Shift(new Vector3(0f, 0f, -0.0011f));     // brows clear of a closing lid
+                var mesh = meshes[i] = Head.parts[i].ToMesh();
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var r = go.AddComponent<MeshRenderer>();
                 r.sharedMaterial = materials[i];
-                _previewParts.Add((mesh, materials[i]));
+                _previewParts.Add((Instantiate(mesh), materials[i]));     // the reference pictures do not blink
                 if (i > 1) r.shadowCastingMode = ShadowCastingMode.Off;
                 if (i == 0)
                 {
@@ -125,6 +151,8 @@ namespace FadeDistrict
                     HeadCollider.sharedMesh = mesh;
                 }
             }
+            Life = gameObject.AddComponent<CustomerLife>();
+            Life.Init(this, meshes[0], meshes[1], meshes[3]);
         }
 
         /// <summary>A barber's cape from the neck down, which also hides where the bust ends.</summary>
@@ -212,7 +240,8 @@ namespace FadeDistrict
             wr.sharedMaterial = backdropMaterial;
             wr.shadowCastingMode = ShadowCastingMode.Off;
 
-            Shader.SetGlobalColor("_FDHairColor", new Color(0.052f, 0.036f, 0.027f));
+            Shader.SetGlobalColor("_FDHairColor", Customer.hair);
+            Shader.SetGlobalFloat("_FDCurl", Customer.curl);
             Shader.SetGlobalColor("_FDAmbientUp", new Color(0.46f, 0.43f, 0.42f));
             Shader.SetGlobalColor("_FDAmbientDown", new Color(0.24f, 0.20f, 0.18f));
         }

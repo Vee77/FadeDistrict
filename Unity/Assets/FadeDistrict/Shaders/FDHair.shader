@@ -33,13 +33,19 @@ Shader "FadeDistrict/Hair"
             StructuredBuffer<Strand> _Strands;
             int _Offset;
             float _Width;
-            float _FDShowMap;
+            float _FDShowMap, _FDCurl;
 
             struct V { float4 positionCS : SV_POSITION; float3 ws : TEXCOORD0; float3 tangent : TEXCOORD1; float3 n : TEXCOORD2; float2 tr : TEXCOORD3; float2 look : TEXCOORD4; float guide : TEXCOORD5; };
 
             float3 Curve(float3 root, float3 d0, float3 d1, float3 clump, float len, float t)
             {
                 return root + len * (d0 * t + (d1 - d0) * (0.5 * t * t)) + clump * (t * t * saturate((len - 0.007) / 0.020) * 1.05);
+            }
+
+            float3 Coil(Strand s, float3 side, float t)
+            {
+                float phase = s.rand * 44.0;
+                return (side * (sin(t * 8.5 + phase) - sin(phase)) + s.normal * (cos(t * 9.5 + phase) - cos(phase)) * 0.6) * saturate(t * 3);
             }
 
             V vert(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
@@ -59,7 +65,7 @@ Shader "FadeDistrict/Hair"
                 }
 
                 // short hair stands out from the skin, long hair lies along the growth direction
-                float lay = saturate((len - 0.0025) / 0.022);
+                float lay = saturate((len - 0.0025) / 0.022) * (1.0 - 0.85 * _FDCurl);
                 float3 rnd = float3(frac(s.rand * 13.7), frac(s.rand * 71.3), frac(s.rand * 191.9)) - 0.5;
                 float3 side = cross(s.normal, s.flow);
                 float messy = rnd.x * lerp(1.0, 0.35, lay);
@@ -76,6 +82,10 @@ Shader "FadeDistrict/Hair"
 
                 float3 p = Curve(s.root, d0, d1, s.clump, len, t);
                 float3 ahead = Curve(s.root, d0, d1, s.clump, len, t + 0.08);
+                // coiled hair winds round its own path
+                float wind = min(len * 0.24, 0.0021) * _FDCurl;
+                p += Coil(s, side, t) * wind;
+                ahead += Coil(s, side, t + 0.08) * wind;
                 float3 tangent = normalize(ahead - p);
                 float3 ws = TransformObjectToWorld(p);
                 float3 view = _WorldSpaceCameraPos - ws;

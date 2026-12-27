@@ -39,7 +39,7 @@ namespace FadeDistrict.EditorTools
             var skinTex = Texture("skin.png", false);
             var skin = Mat("Skin", "FadeDistrict/Skin", m => { m.SetTexture("_BaseMap", skinTex); m.SetColor("_Tint", new Color(0.97f, 0.94f, 0.92f)); });
             var hair = Mat("Hair", "FadeDistrict/Hair", m => { });
-            var eye = Surface("Eye", new Color(0.62f, 0.70f, 0.72f), 0.85f, Texture("eye.png", true), cutoff: 0.5f);
+            var eye = Surface("Eye", new Color(0.66f, 0.63f, 0.61f), 0.85f, Texture("eye.png", true), cutoff: 0.5f);
             var brow = Surface("Brow", new Color(0.55f, 0.40f, 0.30f), 0.05f, Texture("brow.png", true), blend: true);
             var lash = Surface("Lash", new Color(0.5f, 0.4f, 0.35f), 0.05f, Texture("lash.png", true), blend: true);
             var cape = Surface("Cape", new Color(0.085f, 0.080f, 0.078f), 0.12f, null, twoSided: true);
@@ -65,7 +65,10 @@ namespace FadeDistrict.EditorTools
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var app = new GameObject("Fade District").AddComponent<FadeApp>();
-            app.headBytes = AssetDatabase.LoadAssetAtPath<TextAsset>(Root + "/Art/Head/head.bytes");
+            string[] ids = { "", "_dre", "_reyes", "_kenji", "_walt" };
+            app.heads = System.Array.ConvertAll(ids, id => AssetDatabase.LoadAssetAtPath<TextAsset>(Root + "/Art/Head/head" + id + ".bytes"));
+            app.skins = System.Array.ConvertAll(ids, id => Texture("skin" + id + ".png", true));
+            app.eyes = System.Array.ConvertAll(ids, id => Texture("eye" + id + ".png", true));
             app.skinMaterial = skin; app.hairMaterial = hair; app.eyeMaterial = eye; app.browMaterial = brow;
             app.lashMaterial = lash; app.capeMaterial = cape; app.backdropMaterial = wall; app.metalMaterial = metal;
             app.clippingMaterial = clip; app.volume = profile;

@@ -48,8 +48,12 @@ namespace FadeDistrict
         public Vector3 Position(int cell) => _pos[cell];
         public float Initial(int cell) => _initial[cell];
 
-        public HairField(HeadData head)
+        readonly float _sideLength, _topLength;
+
+        public HairField(HeadData head, float sideLength = 0.030f, float topLength = 0.042f)
         {
+            _sideLength = sideLength;
+            _topLength = topLength;
             Rasterise(head);
             for (int i = 0; i < Length.Length; i++)
             {
@@ -63,10 +67,10 @@ namespace FadeDistrict
         }
 
         /// <summary>A grown-out cut: a little shorter at the sides, longer on top.</summary>
-        static float InitialLength(Vector3 p)
+        float InitialLength(Vector3 p)
         {
             float up = Mathf.InverseLerp(0.02f, 0.085f, p.y);
-            return Mathf.Lerp(0.030f, 0.042f, Mathf.SmoothStep(0f, 1f, up));
+            return Mathf.Lerp(_sideLength, _topLength, Mathf.SmoothStep(0f, 1f, up));
         }
 
         void Rasterise(HeadData head)

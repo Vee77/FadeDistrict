@@ -12,6 +12,10 @@ namespace FadeDistrict
 
         void Awake() => Camera = GetComponent<Camera>();
 
+        float? _focus;
+        /// <summary>Test close-ups: look at another height.</summary>
+        public void FocusOn(float? y) { _focus = y; Place(); }
+
         public void Rotate(Vector2 deltaPixels)
         {
             float k = 220f / Mathf.Max(Screen.height, 1);
@@ -43,7 +47,7 @@ namespace FadeDistrict
         {
             // yaw 0 looks at the face (the face points down -Z)
             var rotation = Quaternion.Euler(_pitch, _yaw, 0f);
-            var target = new Vector3(0f, -0.024f, 0f);
+            var target = new Vector3(0f, _focus ?? -0.024f, 0f);
             transform.SetPositionAndRotation(target - rotation * Vector3.forward * _distance, rotation);
         }
     }

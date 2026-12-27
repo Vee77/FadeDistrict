@@ -98,9 +98,20 @@ namespace FadeDistrict
 
                 // Neighbouring strands lean towards a shared point, which makes longer hair form locks.
                 const float cell = 0.008f;
-                var key = new Vector3(Mathf.Round(p.x / cell), Mathf.Round(p.y / cell), Mathf.Round(p.z / cell));
-                var jitter = new Vector3(Hash(key, 1), Hash(key, 2), Hash(key, 3)) - Vector3.one * 0.5f;
-                Vector3 clump = Vector3.ProjectOnPlane((key + jitter * 0.6f) * cell - p, n);
+                // nearest of the scattered lock centres, so locks have irregular outlines rather than square ones
+                var home = new Vector3(Mathf.Round(p.x / cell), Mathf.Round(p.y / cell), Mathf.Round(p.z / cell));
+                Vector3 key = home, centre = home * cell;
+                float best = float.MaxValue;
+                for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                for (int dz = -1; dz <= 1; dz++)
+                {
+                    var k3 = home + new Vector3(dx, dy, dz);
+                    var at = (k3 + (new Vector3(Hash(k3, 1), Hash(k3, 2), Hash(k3, 3)) - Vector3.one * 0.5f) * 0.9f) * cell;
+                    float d2 = (at - p).sqrMagnitude;
+                    if (d2 < best) { best = d2; key = k3; centre = at; }
+                }
+                Vector3 clump = Vector3.ProjectOnPlane(centre - p, n);
 
                 Vector2 uv = ScalpMap.Uv(p);
                 var s = new Strand { root = p, rand = R(), normal = n, lockSeed = Hash(key, 4), flow = flow, clump = clump, u = uv.x, v = uv.y };

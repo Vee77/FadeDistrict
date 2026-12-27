@@ -81,7 +81,7 @@ namespace FadeDistrict
             var job = Block(_safe, Clear);
             Place(job, new Vector2(1, 1), new Vector2(-16, -8), new Vector2(250, 56));
             Tap(job, NextTarget);
-            var chair = Label(job, "CHAIR 1", 11, Cream, TextAnchor.UpperRight, 1.6f);
+            var chair = Label(job, "CHAIR 1  ·  " + _app.Customer.name.ToUpper(), 11, Cream, TextAnchor.UpperRight, 1.6f);
             Place(chair.rectTransform, new Vector2(1, 1), new Vector2(0, -3), new Vector2(250, 13));
             _jobName = Label(job, "", 17, Copper, TextAnchor.UpperRight, 1.8f, FontStyle.Bold);
             Place(_jobName.rectTransform, new Vector2(1, 1), new Vector2(0, -18), new Vector2(250, 20));
@@ -119,7 +119,7 @@ namespace FadeDistrict
                     label.fontSize = on ? 22 : 17;
                     label.fontStyle = on ? FontStyle.Bold : FontStyle.Normal;
                     teeth.color = on ? Burnt : Metal;
-                    tr.offsetMin = new Vector2(8, on ? -14 : -10); tr.offsetMax = new Vector2(-8, -1);
+                    tr.offsetMin = new Vector2(6, on ? -14 : -10); tr.offsetMax = new Vector2(-6, -1);
                 });
             }
 
@@ -200,8 +200,9 @@ namespace FadeDistrict
             edge.anchorMin = Vector2.zero; edge.anchorMax = new Vector2(0, 1); edge.pivot = new Vector2(0, 0.5f);
             edge.offsetMin = Vector2.zero; edge.offsetMax = new Vector2(2, 0);
             int row = 0;
-            void Item(string name, Action run, Func<bool> on = null) => TextRow(_menu, row++, 96, name, run, on);
+            void Item(string name, Action run, Func<bool> on = null) => TextRow(_menu, row++, 114, name, run, on);
             Item("NEXT CUT", () => { NextTarget(); ShowMenu(false); });
+            Item("NEXT CUSTOMER", () => _app.NextCustomer());
             Item("RESET", () => { _app.ResetHaircut(); ShowMenu(false); });
             Item("LENGTH MAP", () => { _app.ShowLengthMap = !_app.ShowLengthMap; _app.ShowMistakes = false; }, () => _app.ShowLengthMap);
             Item("SOUND", () => _app.Feedback.Sound = !_app.Feedback.Sound, () => _app.Feedback.Sound);
@@ -269,7 +270,7 @@ namespace FadeDistrict
             var top = new Vector2(0.5f, 1);
             _results = Block(_safe, Plate);
             // off to one side, so the head stays visible behind the verdict
-            Place(_results, new Vector2(0.5f, 0.5f), new Vector2(210, 18), new Vector2(196, 236));
+            Place(_results, new Vector2(0.5f, 0.5f), new Vector2(210, 30), new Vector2(196, 268));
             var edge = Block(_results, Copper);
             Place(edge, top, Vector2.zero, new Vector2(196, 2));
             _resultTitle = Label(_results, "", 26, Copper, TextAnchor.MiddleCenter, 1f, FontStyle.Bold);
@@ -277,15 +278,15 @@ namespace FadeDistrict
             _resultBody = Label(_results, "", 11, Cream, TextAnchor.UpperCenter);
             _resultBody.horizontalOverflow = HorizontalWrapMode.Wrap;
             _resultBody.lineSpacing = 1.2f;
-            Place(_resultBody.rectTransform, top, new Vector2(0, -42), new Vector2(176, 118));
-            var mistakes = Framed(_results, "SHOW MISTAKES", top, new Vector2(0, -164), new Vector2(160, 30),
+            Place(_resultBody.rectTransform, top, new Vector2(0, -42), new Vector2(176, 150));
+            var mistakes = Framed(_results, "SHOW MISTAKES", top, new Vector2(0, -196), new Vector2(160, 30),
                                   () => { _app.ShowMistakes = !_app.ShowMistakes; _app.ShowLengthMap = false; });
             _refresh.Add(() =>
             {
                 mistakes.fill.color = _app.ShowMistakes ? Cream : Coal;
                 mistakes.label.color = _app.ShowMistakes ? Coal : Cream;
             });
-            Framed(_results, "KEEP CUTTING", top, new Vector2(0, -200), new Vector2(160, 30), () => { _app.CloseReport(); _app.ShowMistakes = false; });
+            Framed(_results, "KEEP CUTTING", top, new Vector2(0, -232), new Vector2(160, 30), () => { _app.CloseReport(); _app.ShowMistakes = false; });
             _results.gameObject.SetActive(false);
         }
 
@@ -313,7 +314,7 @@ namespace FadeDistrict
             _toolPlate.Mirrored = left;
             Place(_refs, new Vector2(other, 1), new Vector2(Toward(other, 14), -60), new Vector2(61, 156));
             Place(_actions, new Vector2(other, 0), new Vector2(Toward(other, 16), 10), new Vector2(74, 150));
-            Place(_menu, new Vector2(other, 0), new Vector2(Toward(other, 92), 62), new Vector2(110, 248));
+            Place(_menu, new Vector2(other, 0), new Vector2(Toward(other, 92), 62), new Vector2(128, 278));
 
             _rail.anchorMin = Vector2.zero; _rail.anchorMax = new Vector2(1, 0); _rail.pivot = new Vector2(0.5f, 0);
             _rail.offsetMin = new Vector2(left ? 74 : 170, 0);
@@ -356,7 +357,7 @@ namespace FadeDistrict
             if (report == null) return;
             _resultTitle.text = $"{report.overall} / 100";
             _resultBody.text = $"{report.Stars} OF 5 STARS\nLENGTH  {report.accuracy}\nBLEND  {report.blend}\n"
-                             + $"SYMMETRY  {report.symmetry}\nTIME  {(int)report.seconds / 60}:{(int)report.seconds % 60:00}\n{report.tip}";
+                             + $"SYMMETRY  {report.symmetry}\nTIME  {(int)report.seconds / 60}:{(int)report.seconds % 60:00}\n{report.tip}\n\n\"{_app.Customer.Reaction(report.overall)}\"";
         }
 
         void Update()

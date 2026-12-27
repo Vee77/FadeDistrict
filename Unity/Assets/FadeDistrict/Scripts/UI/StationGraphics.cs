@@ -73,7 +73,7 @@ namespace FadeDistrict
         {
             vh.Clear();
             var r = rectTransform.rect;
-            int count = Mathf.Max(1, Mathf.FloorToInt((r.width + 4f) / 6f));
+            int count = Mathf.Max(1, Mathf.FloorToInt((r.width + 4f) / 6f + 0.3f));
             float x = r.center.x - (count * 6f - 4f) * 0.5f;
             for (int i = 0; i < count; i++, x += 6f)
                 Strokes.Quad(vh, color, new Vector2(x, r.yMin), new Vector2(x, r.yMax), new Vector2(x + 2f, r.yMax), new Vector2(x + 2f, r.yMin));

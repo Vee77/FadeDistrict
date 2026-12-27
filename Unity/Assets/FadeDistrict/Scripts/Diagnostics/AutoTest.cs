@@ -28,7 +28,7 @@ namespace FadeDistrict
         {
             var args = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(args, "-autotest");
-            if (i < 0 || i + 1 >= args.Length) return;
+            if (i < 0 || i + 1 >= args.Length || Running) return;     // not again after the next customer sits down
             Running = true;
             var t = app.gameObject.AddComponent<AutoTest>();
             t._app = app;
@@ -86,6 +86,7 @@ namespace FadeDistrict
             _app.ShowLengthMap = false;
             yield return Targets();
             yield return Tools();
+            yield return Eyes();
 
             // rules
             int longer = 0, changed = 0;
@@ -123,8 +124,11 @@ namespace FadeDistrict
             field.ResetHaircut();
 
             yield return Controls();
-            File.WriteAllText(Path.Combine(_dir, "report.txt"), _report.ToString());
-            Application.Quit();
+            var path = Path.Combine(_dir, "report.txt");
+            File.WriteAllText(path, _report.ToString());
+            var tour = new GameObject("customer tour").AddComponent<CustomerTour>();
+            tour.folder = _dir;
+            tour.report = path;
         }
 
         IEnumerator Shot(string name, float yaw, float pitch, float distance)
@@ -227,6 +231,27 @@ namespace FadeDistrict
 
             _app.ResetHaircut();
             field.ShortenTo(cut, p => true);
+        }
+
+        /// <summary>Close pictures of the eyes open and shut.</summary>
+        IEnumerator Eyes()
+        {
+            var canvas = FindFirstObjectByType<Canvas>();
+            canvas.enabled = false;
+            foreach (var (name, closed, yaw) in new[] { ("18_eyes_open", 0f, 0f), ("19_eyes_half", 0.5f, 0f), ("20_eyes_shut", 1f, 0f), ("21_eyes_side", 0f, 55f), ("22_shut_side", 1f, 55f) })
+            {
+                _app.Life.ForceClosed = closed;
+                _app.Orbit.Snap(yaw, 3f, 0.27f);
+                _app.Orbit.FocusOn(_app.Head.eyeY);
+                yield return new WaitForSeconds(0.4f);
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(Path.Combine(_dir, name + ".png"));
+                yield return null;
+                yield return null;
+            }
+            _app.Life.ForceClosed = -1f;
+            _app.Orbit.FocusOn(null);
+            canvas.enabled = true;
         }
 
         /// <summary>Pictures of the tools on the head, and a recording of what they sound like.</summary>

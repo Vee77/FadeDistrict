@@ -70,7 +70,8 @@ namespace FadeDistrict
         public bool LeftHanded;
 
         Light _key;
-        Transform _clipperModel;
+        ToolModels _tools;
+        public bool ForceCursor;          // tests: show the tool without a finger down
 
         public static int DefaultStrandCount => Application.isMobilePlatform ? 70000 : 130000;
 
@@ -88,7 +89,7 @@ namespace FadeDistrict
             BuildHead();
             BuildCape();
             BuildStudio();
-            _clipperModel = ClipperModel.Build(metalMaterial);
+            _tools = new ToolModels(metalMaterial);
 
             Feedback = gameObject.AddComponent<Feedback>();
             Feedback.Init(clippingMaterial);
@@ -239,24 +240,20 @@ namespace FadeDistrict
             Preview.Tick();
 
             float removed = Clipper.ConsumeRemoved(out var where);
-            Feedback.Tick(removed, where, Clipper.Normal, Clipper.IsDown);
+            Feedback.Tick(removed, where, Clipper.Normal, Clipper.IsDown, Clipper.Settings);
         }
 
         void UpdateBrushVisuals()
         {
-            bool show = Controls.ShowCursor;
+            bool show = Controls.ShowCursor || ForceCursor;
             var s = Clipper.Settings;
             Vector3 p = Clipper.Position, n = Clipper.Normal, a = Clipper.Across, l = Clipper.Along;
             Shader.SetGlobalVector("_FDBrushPos", new Vector4(p.x, p.y, p.z, show ? 1 : 0));
             Shader.SetGlobalVector("_FDBrushNormal", n);
             Shader.SetGlobalVector("_FDBrushAcross", new Vector4(a.x, a.y, a.z, s.HalfWidth));
             Shader.SetGlobalVector("_FDBrushAlong", new Vector4(l.x, l.y, l.z, s.HalfDepth));
-            _clipperModel.gameObject.SetActive(show && !ShowLengthMap);
-            if (show)
-            {
-                _clipperModel.SetPositionAndRotation(p + n * (s.LengthMm * 0.001f + 0.002f), Quaternion.LookRotation(n, l));
-                _clipperModel.localScale = new Vector3(s.trimmer ? 0.32f : s.precision ? 0.45f : 1f, 1f, 1f);
-            }
+            if (show && !ShowLengthMap) _tools.Pose(s, p, n, l, Clipper.Rise, Clipper.IsDown);
+            else _tools.Hide();
         }
 
         /// <summary>Drag with timing, for the performance overlay.</summary>

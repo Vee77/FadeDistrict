@@ -85,6 +85,7 @@ namespace FadeDistrict
             yield return Shots("4_length_map");
             _app.ShowLengthMap = false;
             yield return Targets();
+            yield return Tools();
 
             // rules
             int longer = 0, changed = 0;
@@ -226,6 +227,61 @@ namespace FadeDistrict
 
             _app.ResetHaircut();
             field.ShortenTo(cut, p => true);
+        }
+
+        /// <summary>Pictures of the tools on the head, and a recording of what they sound like.</summary>
+        IEnumerator Tools()
+        {
+            var s = _app.Clipper.Settings;
+            var canvas = FindFirstObjectByType<Canvas>();
+            canvas.enabled = false;
+            var from = new Vector3(-0.4f, _app.Head.eyeY + 0.035f, 0.02f);
+            _app.HeadCollider.Raycast(new Ray(from, Vector3.right), out var hit, 1f);
+            _app.ForceCursor = true;
+            foreach (var (name, guard, trimmer, yaw, distance) in new[]
+                     { ("15_clipper", 0, false, 62f, 0.36f), ("16_guard", 6, false, 62f, 0.36f), ("17_trimmer", 0, true, 62f, 0.30f) })
+            {
+                s.guard = guard;
+                s.trimmer = trimmer;
+                _app.Clipper.Hover(hit.point, hit.normal);
+                yield return Shot(name, yaw, 6f, distance);
+            }
+            _app.ForceCursor = false;
+            s.trimmer = false;
+            s.guard = 4;
+            canvas.enabled = true;
+
+            // one second each: clipper idling, cutting, trimmer idling, cutting; then three lever clicks
+            const int rate = 48000;
+            var synth = new ToolSynth(rate);
+            var all = new System.Collections.Generic.List<float>();
+            var block = new float[rate / 20];
+            float peak = 0f;
+            var loud = new float[5];
+            for (int part = 0; part < 5; part++)
+                for (int i = 0; i < 20; i++)
+                {
+                    synth.Running = part < 4 && i < 18;
+                    synth.Trimmer = part >= 2;
+                    synth.Load = part % 2 == 1 ? 0.35f + 0.35f * Mathf.Abs(Mathf.Sin(i * 0.9f)) : 0f;
+                    synth.Coarseness = 0.4f;
+                    if (part == 4 && i % 6 == 1) synth.Click();
+                    synth.Render(block, 1);
+                    foreach (var v in block) { peak = Mathf.Max(peak, Mathf.Abs(v)); loud[part] += v * v / rate; all.Add(v); }
+                }
+            for (int i = 0; i < 5; i++) loud[i] = Mathf.Sqrt(loud[i]);
+            WriteWav(Path.Combine(_dir, "tool_sounds.wav"), all, rate);
+            Check("sound: tools are audible and never clip", peak < 0.99f && loud[0] > 0.02f && loud[2] > 0.01f && loud[1] > loud[0],
+                  $"peak {peak:0.00}, loudness {loud[0]:0.000} {loud[1]:0.000} {loud[2]:0.000} {loud[3]:0.000} {loud[4]:0.000}");
+        }
+
+        static void WriteWav(string path, System.Collections.Generic.List<float> samples, int rate)
+        {
+            using var w = new BinaryWriter(File.Create(path));
+            w.Write("RIFF".ToCharArray()); w.Write(36 + samples.Count * 2); w.Write("WAVEfmt ".ToCharArray());
+            w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16);
+            w.Write("data".ToCharArray()); w.Write(samples.Count * 2);
+            foreach (var v in samples) w.Write((short)Mathf.RoundToInt(Mathf.Clamp(v, -1f, 1f) * 32767f));
         }
 
         // ---- the real controls, driven by simulated fingers and mouse ----

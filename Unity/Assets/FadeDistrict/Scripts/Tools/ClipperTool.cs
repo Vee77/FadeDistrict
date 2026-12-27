@@ -15,7 +15,7 @@ namespace FadeDistrict
         public bool trimmer;                       // T-blade: down to the skin with a sharp edge, for lineups
 
         public float LengthMm => trimmer ? 0.2f : GuardMm[guard] + (int)lever * 0.75f;
-        public float HalfWidth => trimmer ? (precision ? 0.0025f : 0.0065f) : precision ? 0.0055f : 0.020f;
+        public float HalfWidth => trimmer ? (precision ? 0.0035f : 0.012f) : precision ? 0.0055f : 0.020f;
         public float HalfDepth => trimmer ? 0.0016f : precision ? 0.0022f : 0.0045f;
     }
 
@@ -32,6 +32,8 @@ namespace FadeDistrict
         bool _down;
 
         public bool IsDown => _down;
+        /// <summary>How far a scooping stroke has travelled up.</summary>
+        public float Rise => _down && Settings.scoop && !Settings.trimmer ? Mathf.Max(0f, Position.y - _startPoint.y) : 0f;
         public Vector3 Position { get; private set; }
         public Vector3 Normal { get; private set; }
         public Vector3 Across { get; private set; }

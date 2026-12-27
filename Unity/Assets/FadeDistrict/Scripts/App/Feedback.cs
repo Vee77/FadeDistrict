@@ -11,20 +11,18 @@ namespace FadeDistrict
         AudioSource _source;
         float _nextHaptic, _spawnDebt;
 
-        // shared with the audio thread
-        volatile float _volume, _load;
-        double _phase;
-        float _smoothVolume, _smoothLoad, _noise;
-        uint _seed = 1;
-        int _rate = 48000;
+        ToolSynth _synth;
+        int _guard = -1, _lever = -1;
+        bool _wasTrimmer;
 
         public void Init(Material clipping)
         {
-            _rate = AudioSettings.outputSampleRate;
+            int rate = AudioSettings.outputSampleRate;
+            _synth = new ToolSynth(rate);
             _source = gameObject.AddComponent<AudioSource>();
             _source.playOnAwake = false;
             _source.loop = true;
-            _source.clip = AudioClip.Create("buzz", _rate, 1, _rate, false);
+            _source.clip = AudioClip.Create("tool", rate, 1, rate, false);
             _source.Play();
 
             var go = new GameObject("falling hair");
@@ -49,13 +47,17 @@ namespace FadeDistrict
             _bits.Play();
         }
 
-        public void Tick(float removed, Vector3 where, Vector3 normal, bool running)
+        public void Tick(float removed, Vector3 where, Vector3 normal, bool running, ClipperSettings s)
         {
             // 'removed' is metres of hair summed over map cells
             float load = Mathf.Clamp01(removed / 1.5f);
-            _volume = Sound && running ? 1f : 0f;
-            _load = load;
-
+            _source.mute = !Sound;
+            _synth.Running = running;
+            _synth.Trimmer = s.trimmer;
+            _synth.Load = load;
+            _synth.Coarseness = s.trimmer ? 0f : Mathf.Clamp01(s.LengthMm / 16f);
+            if (_guard >= 0 && (_guard != s.guard || _lever != (int)s.lever || _wasTrimmer != s.trimmer)) _synth.Click();
+            _guard = s.guard; _lever = (int)s.lever; _wasTrimmer = s.trimmer;
             if (removed <= 0f) return;
             if (Particles)
             {
@@ -80,28 +82,7 @@ namespace FadeDistrict
             }
         }
 
-        void OnAudioFilterRead(float[] data, int channels)
-        {
-            float volume = _volume, load = _load;
-            for (int i = 0; i < data.Length; i += channels)
-            {
-                _smoothVolume += (volume - _smoothVolume) * 0.0012f;
-                _smoothLoad += (load - _smoothLoad) * 0.0016f;
-                // a clipper motor drops a little in pitch as it bites into hair
-                _phase += (118.0 - 9.0 * _smoothLoad) / _rate;
-                if (_phase >= 1.0) _phase -= 1.0;
-                float x = (float)(_phase * 2.0 * System.Math.PI);
-                float motor = Mathf.Sin(x) * 0.45f + Mathf.Sin(2 * x + 0.6f) * 0.30f + Mathf.Sin(5 * x) * 0.14f + Mathf.Sin(9 * x + 1.1f) * 0.08f;
-
-                _seed ^= _seed << 13; _seed ^= _seed >> 17; _seed ^= _seed << 5;
-                float white = (_seed & 0xffff) / 32768f - 1f;
-                _noise += (white - _noise) * 0.45f;
-                float crunch = (white - _noise) * _smoothLoad * (0.55f + 0.45f * Mathf.Sin(2 * x));
-
-                float s = (motor * 0.11f + crunch * 0.20f) * _smoothVolume;
-                for (int c = 0; c < channels; c++) data[i + c] = s;
-            }
-        }
+        void OnAudioFilterRead(float[] data, int channels) => _synth?.Render(data, channels);
     }
 
     static class NativeHaptics

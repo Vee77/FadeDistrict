@@ -8,6 +8,7 @@ Shader "FadeDistrict/Surface"
         _Gloss ("Gloss", Range(0,1)) = 0.1
         _Cutoff ("Alpha cutoff", Range(0,1)) = 0
         _Unlit ("Unlit", Float) = 0
+        _Metal ("Metal", Range(0,1)) = 0
         [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src", Float) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst", Float) = 0
         _ZWrite ("ZWrite", Float) = 1
@@ -33,7 +34,7 @@ Shader "FadeDistrict/Surface"
 
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             float4 _BaseMap_ST, _Color;
-            float _Gloss, _Cutoff, _Unlit;
+            float _Gloss, _Cutoff, _Unlit, _Metal;
 
             struct A { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float4 color : COLOR; };
             struct V { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 n : TEXCOORD1; float3 ws : TEXCOORD2; float4 color : COLOR; };
@@ -62,7 +63,17 @@ Shader "FadeDistrict/Surface"
                 float3 view = normalize(_WorldSpaceCameraPos - i.ws);
                 float spec = pow(saturate(dot(n, normalize(key.direction + view))), lerp(8, 300, _Gloss)) * _Gloss * shade;
                 float rim = pow(1 - saturate(dot(n, view)), 3) * saturate(dot(n, _FDRimDir.xyz) * 0.5 + 0.5);
-                return float4(tex.rgb * light + spec * key.color + rim * _FDRimColor.rgb * (tex.rgb + 0.02), tex.a);
+                float3 col = tex.rgb * light + spec * key.color + rim * _FDRimColor.rgb * (tex.rgb + 0.02);
+                if (_Metal > 0)
+                {
+                    // polished metal mirrors the room: dim floor, bright ceiling, one warm window strip
+                    float3 r = reflect(-view, n);
+                    float room = lerp(0.10, 0.95, smoothstep(-0.45, 0.75, r.y));
+                    float strip = 1 - smoothstep(0.02, 0.14, abs(r.y - 0.28));
+                    float3 env = room * float3(0.82, 0.85, 0.92) + strip * float3(1.1, 0.82, 0.55);
+                    col = lerp(col, tex.rgb * env + spec * key.color * 1.6, _Metal);
+                }
+                return float4(col, tex.a);
             }
             ENDHLSL
         }

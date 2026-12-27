@@ -33,6 +33,7 @@ Material:
     - _Cutoff: 0.5
     - _DstBlend: 0
     - _Gloss: 0.85
+    - _Metal: 0
     - _SrcBlend: 1
     - _Unlit: 0
     - _ZWrite: 1

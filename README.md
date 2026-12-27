@@ -12,10 +12,10 @@ Run `Builds\Windows\FadeDistrict.exe`.
 | Zoom | Wheel | Pinch |
 | Undo | Z or the button | Button |
 
-## Cutting a mid fade
+## Cutting a mid skin fade
 1. Guard 5 over the whole head.
-2. Guard 2 up to just above the temples, then guard 1 lower, guard ½ lower again, then `0` along the bottom. Each line sits a finger-width under the last.
-3. Blend: take the setting of the *shorter* side of a line, turn **Scoop** on, start just under the line and flick upwards through it. Work from the bottom line up.
+2. Work down the sides and back, each line a little under a finger-width below the last: guard 3, 2, 1½, 1, then no guard with the lever open, half, and closed (bare skin).
+3. Blend from the bottom line up: take the setting of the *shorter* side of a line, turn **Scoop** on, start just under the line and flick upwards through it.
 4. Check with **Length map**: colours show true length, so steps you missed stand out.
 
 ## Build and test

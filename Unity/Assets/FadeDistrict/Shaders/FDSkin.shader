@@ -72,38 +72,50 @@ Shader "FadeDistrict/Skin"
                 float density = SAMPLE_TEXTURE2D(_FDDensity, sampler_FDDensity, suv).r;
                 // ears sit in front of the scalp in the map: keep them bare
                 density *= saturate(1 - (length(float2(abs(i.os.x), 0)) - 0.079) * 260 * step(i.os.y, 0.012));
-                float len = FDHairLength(suv);
+                // the scalp has no painted blotches under a fresh cut
+                float3 even = SAMPLE_TEXTURE2D_BIAS(_BaseMap, sampler_BaseMap, i.uv, 2.0).rgb * _Tint.rgb;
+                skin = lerp(skin, even, density * 0.8);
+
+                // stray hairs soften a guard line by about a millimetre (drawing only; the haircut data is untouched)
+                float o = 3.5 / _FDSize;
+                float len = (FDHairLength(suv) * 2 + FDHairLength(suv + float2(o, o)) + FDHairLength(suv - float2(o, o))
+                           + FDHairLength(suv + float2(o, -o)) + FDHairLength(suv - float2(o, -o))) / 6;
                 float mm = len * 1000;
 
                 float footprint = length(fwidth(i.os));
                 float dots = Follicles(i.os, 0.0009);
                 dots = lerp(dots, 0.28, saturate(footprint / 0.0006 - 0.6));   // average out when too small to see
 
-                float shadow = smoothstep(0.15, 1.5, mm) * 0.20;                  // bluish shaved-skin shadow
-                float stubble = dots * smoothstep(0.3, 2.2, mm) * 0.80;           // visible follicles
-                float cover = smoothstep(1.2, 11.0, mm) * 0.90;                   // hair hides the scalp
-                float3 col = lerp(skin, skin * float3(0.55, 0.53, 0.55), shadow * density);
-                col = lerp(col, _FDHairColor.rgb, saturate(max(stubble, cover)) * density);
+                // Equal steps in guard size should look like equal steps in darkness, so the tone follows log(length).
+                float tone = saturate(log2(1 + mm / 0.6) / log2(1 + 14 / 0.6));
+                // 'seen' is the darkening the eye should get; the power converts it to a linear-light blend
+                float seen = 0.97 * pow(tone, 1.35) * lerp(0.6, 1.0, smoothstep(0.4, 2.2, mm));
+                float amount = 1 - pow(1 - seen, 2.2);
+                float grain = lerp(1.0, 0.62 + dots * 1.35, 0.55 * (1 - smoothstep(3, 9, mm)));
+                // thin stubble reads as a cool grey shadow, longer hair takes the hair colour
+                float3 stubbleColour = lerp(float3(0.060, 0.052, 0.054), _FDHairColor.rgb, smoothstep(1.0, 8.0, mm));
+                float cover = amount * density;
+                float3 col = lerp(skin, stubbleColour, saturate(amount * grain) * density);
 
                 Light key = GetMainLight();
                 float shade = FDMainShadow(i.ws);
                 float nl = dot(n, key.direction);
                 float wrap = saturate((nl + 0.35) / 1.35);
                 // cheap subsurface look: reddish where light turns away
-                float3 sss = float3(0.16, 0.035, 0.012) * saturate(1 - abs(nl) * 2.2) * (1 - cover * density);
+                float3 sss = float3(0.16, 0.035, 0.012) * saturate(1 - abs(nl) * 2.2) * (1 - density);
                 float3 light = key.color * (wrap * lerp(0.35, 1, shade) + sss * shade)
                              + _FDFillColor.rgb * saturate(dot(n, _FDFillDir.xyz) * 0.6 + 0.4)
                              + FDAmbient(n);
                 float3 view = normalize(_WorldSpaceCameraPos - i.ws);
-                float spec = pow(saturate(dot(n, normalize(key.direction + view))), 28) * 0.07 * shade * (1 - cover * density);
+                float spec = pow(saturate(dot(n, normalize(key.direction + view))), 28) * 0.07 * shade * (1 - cover);
                 float rim = pow(1 - saturate(dot(n, view)), 3) * saturate(dot(n, _FDRimDir.xyz) * 0.5 + 0.5);
                 float3 result = col * light + spec * key.color + rim * _FDRimColor.rgb * (col + 0.05);
 
                 if (_FDShowMap > 0.5 && density > 0.05)
                 {
-                    float t = saturate(mm / 30.0);
+                    float t = saturate(log2(1 + mm / 1.5) / log2(1 + 42 / 1.5));   // short steps stay distinct
                     float3 heat = saturate(float3(1.5 - abs(4 * t - 3), 1.5 - abs(4 * t - 2), 1.5 - abs(4 * t - 1)));
-                    float band = frac(mm / 1.5) < 0.5 ? 1.0 : 0.82;
+                    float band = frac(log2(1 + mm / 1.5) * 3) < 0.5 ? 1.0 : 0.80;
                     result = heat * band * (0.35 + 0.65 * wrap);
                 }
 

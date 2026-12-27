@@ -19,6 +19,8 @@
 - Automated test: scripted mid fade, cutting-rule checks, simulated touch and mouse.
 - Bug fixed: triangles under the chin unwrapped across the whole map and removed hair from the crown.
 
+- Refinement against real fade photos (`REFERENCES.md`): darker hair, fade tone now follows length evenly as the eye sees it, smoother scalp skin, locks on longer hair, soft strand edges, length map on a scale that separates short steps.
+
 ## Measured (Windows, RX 7800 XT, 1688x780)
 - About 0.8 ms a frame with about 118,000 strands drawn.
 - A full-length stroke costs about 33 ms of cutting in total, spread across the frames of the drag (worst, long top strokes: 117 ms).
@@ -29,7 +31,8 @@
 - Low and high fades: the same tools allow them, but only a mid fade has been scripted and looked at.
 
 ## Known weaknesses
-- A faint line can remain at the very shortest step (skin to ½) unless blended with care.
+- The step off bare skin still shows as a line unless blended with care.
+- No lineup tool yet (T-blade).
 - Grown-out hair on top (42 mm) looks soft and fluffy; long styles need clumped strands or cards.
 - The clipper model is a placeholder and hides some of the area below the blade.
 - Face realism is limited by the free skin texture and eyes; see `ASSETS.md`.

@@ -46,28 +46,37 @@ namespace FadeDistrict
             var field = _app.Field;
             var before = (float[])field.Length.Clone();
 
-            // A mid fade, worked the way a barber would: longest guard first, then shorter and lower.
+            // A mid skin fade, worked the way a barber would: longest first, then shorter and lower in small steps.
             var s = _app.Clipper.Settings;
             float eye = _app.Head.eyeY;
-            Set(s, 7, Lever.Closed, false);                 // guard 5: take the whole head down
-            Sides(-0.080f, 0.060f); Top();
-            Set(s, 4, Lever.Closed, false);                 // guard 2 sides
-            Sides(-0.080f, 0.050f);
+            Set(s, 7, Lever.Closed, false); Sides(-0.080f, 0.060f); Top();   // guard 5: take the whole head down
+            Set(s, 5, Lever.Closed, false); Sides(-0.080f, 0.052f);          // guard 3
+            Set(s, 4, Lever.Closed, false); Sides(-0.080f, 0.042f);          // guard 2
             yield return Shots("1_guard2_line");
-            Set(s, 2, Lever.Closed, false);                 // guard 1
-            Sides(-0.080f, 0.031f);
-            Set(s, 1, Lever.Closed, false);                 // guard 0.5
-            Sides(-0.080f, 0.018f);
-            Set(s, 0, Lever.Closed, false);                 // skin
-            Sides(-0.080f, 0.006f);
+            Set(s, 3, Lever.Closed, false); Sides(-0.080f, 0.031f);          // guard 1.5
+            Set(s, 2, Lever.Closed, false); Sides(-0.080f, 0.022f);          // guard 1
+            Set(s, 0, Lever.Open, false);   Sides(-0.080f, 0.013f);          // no guard, open
+            Set(s, 0, Lever.Half, false);   Sides(-0.080f, 0.006f);          // no guard, half
+            Set(s, 0, Lever.Closed, false); Sides(-0.080f, -0.002f);         // skin
             yield return Shots("2_unblended");
 
-            // Blend each line away: the same setting as the shorter side of the line, flicked up through it.
-            Set(s, 0, Lever.Closed, true); Sides(0.002f, 0.022f);
-            Set(s, 1, Lever.Closed, true); Sides(0.014f, 0.036f);
-            Set(s, 2, Lever.Closed, true); Sides(0.027f, 0.056f);
-            Set(s, 4, Lever.Closed, true); Sides(0.046f, 0.090f);
+            // Blend each line away: the setting of the shorter side, flicked up through it, bottom line first.
+            Set(s, 0, Lever.Closed, true); Sides(-0.006f, 0.010f);
+            Set(s, 0, Lever.Half, true);   Sides(0.002f, 0.018f);
+            Set(s, 0, Lever.Open, true);   Sides(0.009f, 0.026f);
+            Set(s, 2, Lever.Closed, true); Sides(0.018f, 0.036f);
+            Set(s, 3, Lever.Closed, true); Sides(0.027f, 0.047f);
+            Set(s, 4, Lever.Closed, true); Sides(0.038f, 0.062f);
+            Set(s, 5, Lever.Closed, true); Sides(0.048f, 0.085f);
             yield return Shots("3_mid_fade");
+            var profile = new System.Text.StringBuilder("back of head, height above eyes mm -> hair mm:");
+            for (float h = -0.040f; h <= 0.085f; h += 0.005f)
+            {
+                if (!_app.HeadCollider.Raycast(new Ray(new Vector3(0f, eye + h, 0.4f), Vector3.back), out var hit, 1f)) continue;
+                var uv = ScalpMap.Uv(hit.point) * HairField.Size;
+                profile.Append($"  {h * 1000f:0}:{field.Length[(int)uv.y * HairField.Size + (int)uv.x] * 1000f:0.0}");
+            }
+            _report.AppendLine(profile.ToString());
             _app.ShowLengthMap = true;
             yield return Shots("4_length_map");
             _app.ShowLengthMap = false;
@@ -277,9 +286,9 @@ namespace FadeDistrict
 
         IEnumerator Shots(string name)
         {
-            foreach (var (view, yaw, pitch) in new[] { ("left", 90f, 4f), ("back", 180f, 8f), ("front34", 35f, 8f) })
+            foreach (var (view, yaw, pitch, distance) in new[] { ("left", 90f, 4f, 0.70f), ("back", 180f, 8f, 0.70f), ("front34", 35f, 8f, 0.70f), ("close", 118f, 2f, 0.42f) })
             {
-                _app.Orbit.Snap(yaw, pitch, 0.70f);
+                _app.Orbit.Snap(yaw, pitch, distance);
                 yield return null;
                 yield return null;
                 yield return new WaitForEndOfFrame();

@@ -11,7 +11,7 @@ namespace FadeDistrict
         struct Strand
         {
             public Vector3 root; public float rand;
-            public Vector3 normal; public float density;
+            public Vector3 normal; public float lockSeed;
             public Vector3 flow; public float u;
             public Vector3 clump; public float v;
         }
@@ -103,7 +103,7 @@ namespace FadeDistrict
                 Vector3 clump = Vector3.ProjectOnPlane((key + jitter * 0.6f) * cell - p, n);
 
                 Vector2 uv = ScalpMap.Uv(p);
-                var s = new Strand { root = p, rand = R(), normal = n, density = density, flow = flow, clump = clump, u = uv.x, v = uv.y };
+                var s = new Strand { root = p, rand = R(), normal = n, lockSeed = Hash(key, 4), flow = flow, clump = clump, u = uv.x, v = uv.y };
 
                 float phi = Mathf.Atan2(p.x, -p.z) + Mathf.PI;
                 int patch = Mathf.Clamp((int)(phi / (2f * Mathf.PI) * 8f), 0, 7) * 4 + Mathf.Clamp((int)((p.y + 0.06f) / 0.045f), 0, 3);

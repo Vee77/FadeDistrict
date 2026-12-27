@@ -26,7 +26,7 @@ Shader "FadeDistrict/Hair"
             struct Strand
             {
                 float3 root; float rand;
-                float3 normal; float density;
+                float3 normal; float lock_;
                 float3 flow; float u;
                 float3 clump; float v;
             };
@@ -35,11 +35,11 @@ Shader "FadeDistrict/Hair"
             float _Width;
             float _FDShowMap;
 
-            struct V { float4 positionCS : SV_POSITION; float3 ws : TEXCOORD0; float3 tangent : TEXCOORD1; float3 n : TEXCOORD2; float2 tr : TEXCOORD3; };
+            struct V { float4 positionCS : SV_POSITION; float3 ws : TEXCOORD0; float3 tangent : TEXCOORD1; float3 n : TEXCOORD2; float2 tr : TEXCOORD3; float2 look : TEXCOORD4; };
 
             float3 Curve(float3 root, float3 d0, float3 d1, float3 clump, float len, float t)
             {
-                return root + len * (d0 * t + (d1 - d0) * (0.5 * t * t)) + clump * (t * t * saturate(len / 0.03) * 0.8);
+                return root + len * (d0 * t + (d1 - d0) * (0.5 * t * t)) + clump * (t * t * saturate((len - 0.007) / 0.020) * 1.05);
             }
 
             V vert(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
@@ -47,9 +47,11 @@ Shader "FadeDistrict/Hair"
                 Strand s = _Strands[_Offset + instanceId];
                 V o = (V)0;
 
-                float len = FDHairLength(float2(s.u, s.v));
+                // each tip reads the map a millimetre or two off its root, so guard lines are not ruled lines
+                float len = FDHairLength(float2(s.u, s.v) + (float2(frac(s.rand * 29.3), frac(s.rand * 53.9)) - 0.5) * (6.0 / _FDSize));
                 len *= 0.90 + 0.18 * frac(s.rand * 7.31);       // natural variation
-                if (len < 0.00035 || _FDShowMap > 0.5)          // skin-level: the scalp shader draws it
+                len *= lerp(1.0, 0.80 + 0.32 * s.lock_, saturate((len - 0.009) / 0.016));   // locks differ on longer hair
+                if (len < 0.0008 || _FDShowMap > 0.5)          // skin-level: the scalp shader draws it
                 {
                     o.positionCS = float4(2, 2, 2, 1);
                     return o;
@@ -81,7 +83,7 @@ Shader "FadeDistrict/Hair"
                 // never thinner than about a pixel, or short hair shimmers
                 float pixel = dist * 2.0 / (abs(UNITY_MATRIX_P[1][1]) * _ScreenParams.y);
                 // stubble is faint: the finest strands fade in so there is no hard edge at skin level
-                float width = max(_Width, pixel * 0.65) * (1.0 - 0.8 * t * t) * lerp(0.3, 1.0, saturate((len - 0.0004) / 0.0028));
+                float width = max(_Width, pixel * 0.65) * (1.0 - 0.8 * t * t) * lerp(0.14, 1.0, saturate((len - 0.001) / 0.007));
                 ws += across * edge * width * 0.5;
 
                 o.positionCS = TransformWorldToHClip(ws);
@@ -89,6 +91,7 @@ Shader "FadeDistrict/Hair"
                 o.tangent = TransformObjectToWorldDir(tangent);
                 o.n = TransformObjectToWorldNormal(s.normal);
                 o.tr = float2(t, s.rand);
+                o.look = float2(saturate(len / 0.012), s.lock_);
                 return o;
             }
 
@@ -99,7 +102,8 @@ Shader "FadeDistrict/Hair"
                 Light key = GetMainLight();
                 float shade = lerp(0.4, 1, FDMainShadow(i.ws));
 
-                float3 base = _FDHairColor.rgb * lerp(0.75, 1.35, frac(i.tr.y * 3.17));
+                float3 base = _FDHairColor.rgb * lerp(0.75, 1.35, frac(i.tr.y * 3.17))
+                            * lerp(0.6, 1.0, i.look.x) * lerp(1.0, 0.65 + 0.75 * i.look.y, i.look.x);
                 float occlusion = lerp(0.45, 1.0, i.tr.x);
                 float facing = saturate((dot(n, key.direction) + 0.4) / 1.4);
 
@@ -108,8 +112,8 @@ Shader "FadeDistrict/Hair"
                 // Kajiya-Kay highlights, kept soft
                 float3 h = normalize(key.direction + view);
                 float th1 = dot(normalize(t + n * 0.10), h), th2 = dot(normalize(t - n * 0.20), h);
-                float spec1 = pow(saturate(sqrt(1 - th1 * th1)), 90) * 0.12;
-                float spec2 = pow(saturate(sqrt(1 - th2 * th2)), 22) * 0.10;
+                float spec1 = pow(saturate(sqrt(1 - th1 * th1)), 90) * 0.09 * i.look.x;
+                float spec2 = pow(saturate(sqrt(1 - th2 * th2)), 22) * 0.10 * i.look.x;
 
                 float3 col = base * (key.color * diffuse * facing * shade
                              + _FDFillColor.rgb * 0.45 + FDAmbient(n) * 0.75) * occlusion

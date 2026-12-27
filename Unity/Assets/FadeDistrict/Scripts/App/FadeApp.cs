@@ -158,7 +158,7 @@ namespace FadeDistrict
             wr.sharedMaterial = backdropMaterial;
             wr.shadowCastingMode = ShadowCastingMode.Off;
 
-            Shader.SetGlobalColor("_FDHairColor", new Color(0.082f, 0.054f, 0.036f));
+            Shader.SetGlobalColor("_FDHairColor", new Color(0.052f, 0.036f, 0.027f));
             Shader.SetGlobalColor("_FDAmbientUp", new Color(0.46f, 0.43f, 0.42f));
             Shader.SetGlobalColor("_FDAmbientDown", new Color(0.24f, 0.20f, 0.18f));
         }

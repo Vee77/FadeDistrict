@@ -21,6 +21,9 @@ Run `Builds\Windows\FadeDistrict.exe`.
 ## Targets and scoring
 Tap the request at the top right (or **Menu**, **Next cut**) to cycle low, mid, high fade and free practice (a new target starts on a fresh head; Undo brings the old one back). Tap a reference picture to enlarge and spin it. **Guides** shows the fade lines on the head. **Score** judges length, blend and symmetry, and **Show mistakes** paints long red, short blue, right green. **Trimmer** cuts a narrow line to the skin for lineups.
 
+## Customers and tools
+**Menu, Next customer** seats one of five men, each with his own head, hair and usual cut. Customers blink and glance at the tool. After **Score**, **Before & After** shows how he walked in and how he leaves.
+
 ## Build and test
 ```
 powershell -ExecutionPolicy Bypass -File test.ps1

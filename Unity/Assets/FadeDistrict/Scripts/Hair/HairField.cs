@@ -196,6 +196,20 @@ namespace FadeDistrict
             MarkAll();
         }
 
+        /// <summary>What one tile of the map reports back after a stamp. Tiles share no cells, so they can run side by side.</summary>
+        class TileWork
+        {
+            public int tile, count, minY, maxY;
+            public float removed;
+            public Vector3 where;
+            public readonly List<Change> changes = new(Tile * Tile);
+        }
+
+        readonly List<TileWork> _work = new();
+        CutStamp _stamp;
+        float _round;
+        System.Action<int> _cutTile;
+
         /// <summary>
         /// Shortens hair under the blade. Never lengthens anything.
         /// Returns how many cells were shortened; 'where' is one of them (for falling hair).
@@ -204,50 +218,82 @@ namespace FadeDistrict
         {
             where = s.centre;
             removed = 0f;
-            int count = 0;
             float reach = Mathf.Sqrt(s.halfWidth * s.halfWidth + s.halfDepth * s.halfDepth) + 0.004f;
-            float round = s.crisp ? 0.0004f : Mathf.Min(0.004f, Mathf.Min(s.halfWidth, s.halfDepth));
+            _stamp = s;
+            _round = s.crisp ? 0.0004f : Mathf.Min(0.004f, Mathf.Min(s.halfWidth, s.halfDepth));
 
+            int tiles = 0;
             for (int t = 0; t < _tileRadius.Length; t++)
             {
                 if (_tileRadius[t] < 0f) continue;
                 float max = reach + _tileRadius[t];
                 if ((_tileCentre[t] - s.centre).sqrMagnitude > max * max) continue;
+                if (tiles == _work.Count) _work.Add(new TileWork());
+                _work[tiles++].tile = t;
+            }
 
-                int tx = t % Tiles, ty = t / Tiles;
-                for (int y = ty * Tile; y < (ty + 1) * Tile; y++)
-                for (int x = tx * Tile; x < (tx + 1) * Tile; x++)
-                {
-                    int i = y * Size + x;
-                    if (Density[i] <= 0f || Length[i] <= s.length) continue;
-                    Vector3 d = _pos[i] - s.centre;
-                    float w = Vector3.Dot(d, s.normal);
-                    if (w > 0.018f || w < -0.018f) continue;           // the blade is flat: it cannot reach round the head
-                    if (Vector3.Dot(_nrm[i], s.normal) < 0.4f) continue;
+            _cutTile ??= CutTile;
+            if (tiles > 3) System.Threading.Tasks.Parallel.For(0, tiles, _cutTile);      // spread over the phone's cores
+            else for (int i = 0; i < tiles; i++) _cutTile(i);
 
-                    float qx = Mathf.Max(Mathf.Abs(Vector3.Dot(d, s.across)) - (s.halfWidth - round), 0f);
-                    float qy = Mathf.Max(Mathf.Abs(Vector3.Dot(d, s.along)) - (s.halfDepth - round), 0f);
-                    float sd = Mathf.Sqrt(qx * qx + qy * qy) - round;
-                    if (sd > 0f) continue;
-
-                    float edge = Mathf.Clamp01(1f + sd / EdgeSoft);
-                    float target = s.length + (s.crisp ? 0f : edge * edge * EdgeLift);
-                    float old = Length[i];
-                    if (old <= target) continue;
-
-                    if (_stroke != null && _strokeMark[i] != _strokeId)
-                    {
-                        _strokeMark[i] = _strokeId;
-                        _stroke.Add(new Change(i, old));
-                    }
-                    Length[i] = target;
-                    removed += (old - target) * Density[i];
-                    if (count++ % 97 == 0) where = _pos[i];
-                    if (y < DirtyMin) DirtyMin = y;
-                    if (y > DirtyMax) DirtyMax = y;
-                }
+            int count = 0;
+            for (int i = 0; i < tiles; i++)
+            {
+                var w = _work[i];
+                if (w.count == 0) continue;
+                count += w.count;
+                removed += w.removed;
+                where = w.where;
+                _stroke?.AddRange(w.changes);
+                if (w.minY < DirtyMin) DirtyMin = w.minY;
+                if (w.maxY > DirtyMax) DirtyMax = w.maxY;
             }
             return count;
+        }
+
+        void CutTile(int slot)
+        {
+            var work = _work[slot];
+            var s = _stamp;
+            float round = _round;
+            work.count = 0;
+            work.removed = 0f;
+            work.minY = Size;
+            work.maxY = -1;
+            work.changes.Clear();
+
+            int tx = work.tile % Tiles, ty = work.tile / Tiles;
+            for (int y = ty * Tile; y < (ty + 1) * Tile; y++)
+            for (int x = tx * Tile; x < (tx + 1) * Tile; x++)
+            {
+                int i = y * Size + x;
+                if (Density[i] <= 0f || Length[i] <= s.length) continue;
+                Vector3 d = _pos[i] - s.centre;
+                float height = Vector3.Dot(d, s.normal);
+                if (height > 0.018f || height < -0.018f) continue;           // the blade is flat: it cannot reach round the head
+                if (Vector3.Dot(_nrm[i], s.normal) < 0.4f) continue;
+
+                float qx = Mathf.Max(Mathf.Abs(Vector3.Dot(d, s.across)) - (s.halfWidth - round), 0f);
+                float qy = Mathf.Max(Mathf.Abs(Vector3.Dot(d, s.along)) - (s.halfDepth - round), 0f);
+                float sd = Mathf.Sqrt(qx * qx + qy * qy) - round;
+                if (sd > 0f) continue;
+
+                float edge = Mathf.Clamp01(1f + sd / EdgeSoft);
+                float target = s.length + (s.crisp ? 0f : edge * edge * EdgeLift);
+                float old = Length[i];
+                if (old <= target) continue;
+
+                if (_stroke != null && _strokeMark[i] != _strokeId)
+                {
+                    _strokeMark[i] = _strokeId;
+                    work.changes.Add(new Change(i, old));
+                }
+                Length[i] = target;
+                work.removed += (old - target) * Density[i];
+                if (work.count++ % 97 == 0) work.where = _pos[i];
+                if (y < work.minY) work.minY = y;
+                if (y > work.maxY) work.maxY = y;
+            }
         }
 
         void Restore(List<Change> changes)

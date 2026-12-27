@@ -111,7 +111,13 @@ namespace FadeDistrict
             ScalpMap.Fit(who.recede, who.forehead, Head.earTopY - Head.eyeY, who.density);
             Field = new HairField(Head, who.sideLength, who.topLength);
             Clipper = new ClipperTool(Field);
-            Hair = new HairRenderer(Field, Head, hairMaterial, DefaultStrandCount);
+            // phones draw fewer, slightly thicker strands (to be tuned on a real device)
+            if (Application.isMobilePlatform)
+            {
+                hairMaterial = new Material(hairMaterial);
+                hairMaterial.SetFloat("_Width", 0.00030f);
+            }
+            Hair = new HairRenderer(Field, Head, hairMaterial, Application.isMobilePlatform ? DefaultStrandCount * 3 / 5 : DefaultStrandCount);
 
             BuildHead();
             BuildCape();

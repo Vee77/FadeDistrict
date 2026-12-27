@@ -26,6 +26,15 @@
 
 - Station interface replaces the rounded-panel one; menu and left-handed layout covered by tests.
 
+### Overnight 2026-12-27 to 28
+- Original clipper (lever, comb guard that deepens with size) and T-blade trimmer modelled in code after looking at reference photos; no brand shapes or logos.
+- Motor, blade, hair-crackle and lever-click sounds synthesised (`ToolSynth.cs`); sample in `progress/tool_sounds.wav`. Not yet judged by ear.
+- Eyes: the clear cornea shell was drawing solid grey; removed. Blinking, small eye movements, a glance at the tool and closing near the forehead (`CustomerLife.cs`).
+- Five customers (`Customers.cs`): own head, skin, eyes, hair colour, curl, density, hairline, usual cut and reactions. Skins and eyes are from the CC0 MakeHuman system asset pack already on this PC.
+- Before-and-after view from the score panel.
+- Cutting spread across CPU cores: about 30 ms a stroke down to about 8 ms (worst 175 to 44 ms).
+- Phones draw 60% of the strands, slightly thicker. Untested on a device.
+
 ## Measured (Windows, RX 7800 XT, 1688x780)
 - About 0.8 ms a frame with about 118,000 strands drawn.
 - A full-length stroke costs about 33 ms of cutting in total, spread across the frames of the drag (worst, long top strokes: 117 ms).

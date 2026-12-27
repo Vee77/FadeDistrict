@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Fade District: interface samples</title>
+<style>
+:root{--coal:#171514;--cream:#ede4d3;--copper:#b0714a;--burnt:#c4561f;--wood:#5a3b26;--metal:#6e6a66}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0c0b0a;color:var(--cream);font-family:"Segoe UI",sans-serif;padding:14px}
+h2{font:600 15px Bahnschrift,"Arial Narrow",sans-serif;letter-spacing:.18em;margin:6px 2px 8px;text-transform:uppercase}
+.wrap{width:100%;position:relative;overflow:hidden;margin-bottom:20px;aspect-ratio:844/390}
+.stage{width:844px;height:390px;position:absolute;left:0;top:0;transform-origin:0 0;background:url(head.png) center/cover;font-family:Bahnschrift,"Arial Narrow",sans-serif;text-transform:uppercase}
+.stage>*,.abs{position:absolute}
+.ref{width:58px;height:50px;background:url(cards.png) no-repeat;background-size:565px 261px}
+.r1{background-position:-71px -51px}.r2{background-position:-71px -102px}.r3{background-position:-71px -153px}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:square}
+
+/* A: STATION */
+.a .brand{left:16px;top:12px;font-size:19px;font-weight:700;letter-spacing:.22em;line-height:1}
+.a .brand small{display:block;font-size:8px;color:var(--copper);letter-spacing:.5em;margin-top:5px}
+.a .job{right:16px;top:12px;text-align:right;font-size:12px;letter-spacing:.12em}
+.a .job b{display:block;font-size:17px;color:var(--copper);font-weight:600}
+.a .refs{left:14px;top:60px;display:flex;flex-direction:column;gap:3px}
+.a .refs .ref{border-left:3px solid var(--copper);width:61px}
+.a .acts{left:14px;bottom:14px;display:flex;flex-direction:column;gap:9px;font-size:11px;letter-spacing:.16em;color:#b9b0a2}
+.a .acts .on{color:var(--cream);box-shadow:inset 0 -2px var(--copper);align-self:flex-start}
+.a .tools{right:0;top:74px;width:60px;background:rgba(23,21,20,.94);border-left:2px solid var(--copper);clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 calc(100% - 12px),0 12px)}
+.a .tool{height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:8px;letter-spacing:.14em;color:#b9b0a2;border-bottom:1px solid #35302d}
+.a .tool.on{background:var(--copper);color:var(--coal)}
+.a .rail{left:170px;right:74px;bottom:0;height:56px;background:linear-gradient(#24201e,#191615);border-top:1px solid var(--metal);display:flex}
+.a .rail span{flex:1;text-align:center;font-size:17px;padding-top:17px;position:relative;color:#cfc6b6}
+.a .rail span:before{content:"";position:absolute;top:0;left:8px;right:8px;height:9px;background:repeating-linear-gradient(90deg,var(--metal) 0 2px,transparent 2px 6px)}
+.a .rail .on{color:var(--burnt);font-weight:700;font-size:22px;padding-top:14px}
+.a .rail .on:before{height:13px;background:repeating-linear-gradient(90deg,var(--burnt) 0 2px,transparent 2px 6px)}
+.a .lever{right:74px;bottom:62px;display:flex;font-size:10px;letter-spacing:.14em;background:var(--coal);border:1px solid var(--metal)}
+.a .lever span{padding:6px 11px}.a .lever .on{background:var(--cream);color:var(--coal)}
+.a .len{left:170px;bottom:62px;font-size:26px;font-weight:600;line-height:1}.a .len small{font-size:11px;color:var(--copper)}
+
+/* B: TICKET */
+.b .ticket{left:14px;top:14px;width:142px;background:var(--cream);color:var(--coal);padding:9px 10px 10px;transform:rotate(-1.2deg);box-shadow:3px 5px 14px rgba(0,0,0,.5);clip-path:polygon(0 0,100% 0,100% 97%,92% 100%,84% 97%,76% 100%,68% 97%,60% 100%,52% 97%,44% 100%,36% 97%,28% 100%,20% 97%,12% 100%,4% 97%,0 100%)}
+.b .ticket h3{font-size:12px;letter-spacing:.3em;border-bottom:2px solid var(--coal);padding-bottom:4px}
+.b .ticket p{font:italic 15px/1.2 "Segoe Print","Segoe Script",cursive;text-transform:none;margin:6px 0 8px;color:#2b3a52}
+.b .ticket .row{display:flex;gap:3px}.b .ticket .ref{width:39px;height:34px;background-size:380px 175px;background-position:-48px -34px}
+.b .ticket .r2{background-position:-48px -68px}.b .ticket .r3{background-position:-48px -103px}
+.b .brand{right:14px;top:14px;font-size:15px;font-weight:700;letter-spacing:.14em;background:var(--burnt);color:var(--cream);padding:5px 10px}
+.b .acts{left:14px;bottom:12px;display:flex;gap:6px}
+.b .acts div{width:38px;height:38px;background:var(--coal);display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid var(--metal)}
+.b .strap{right:12px;top:58px;width:66px;background:linear-gradient(90deg,#4a2f1e,#633f28 50%,#4a2f1e);padding:6px 0;box-shadow:0 6px 16px rgba(0,0,0,.5);border-radius:3px}
+.b .strap:before{content:"";position:absolute;inset:3px;border:1px dashed #b89572;opacity:.55}
+.b .tool{position:relative;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:8px;letter-spacing:.14em;color:#d9cbb4}
+.b .tool.on{background:var(--cream);color:var(--coal)}
+.b .dial{left:50%;bottom:-120px;width:360px;height:202px;margin-left:-176px;border-radius:50% 50% 0 0;background:var(--coal);border:2px solid var(--copper)}
+.b .nums{left:246px;bottom:0;width:360px;height:58px}
+.b .nums span{position:absolute;width:26px;text-align:center;font-size:15px;color:#cfc6b6}
+.b .nums .on{color:var(--coal);background:var(--copper);font-weight:700;border-radius:50%;height:26px;line-height:26px}
+.b .len{left:370px;bottom:3px;width:112px;text-align:center;font-size:11px;letter-spacing:.14em;color:var(--copper)}
+.b .lever{right:12px;bottom:12px;display:flex;flex-direction:column;background:var(--coal);border:1px solid var(--metal);font-size:10px;letter-spacing:.14em;text-align:center}
+.b .lever span{padding:5px 12px}.b .lever .on{background:var(--copper);color:var(--coal)}
+</style></head><body>
+
+<svg style="display:none">
+  <symbol id="clip" viewBox="0 0 24 24"><path d="M7 8h10l-1 13H8zM6 8V5h12v3M8 5V3M11 5V3M14 5V3M17 5V3M11 13h2"/></symbol>
+  <symbol id="trim" viewBox="0 0 24 24"><path d="M4 3h16v3H4zM9 6h6v4l1 11H8l1-11zM6 3V1M9 3V1M12 3V1M15 3V1M18 3V1"/></symbol>
+  <symbol id="scoop" viewBox="0 0 24 24"><path d="M5 21c9 0 13-6 13-16M13 9l5-5 3 6"/></symbol>
+  <symbol id="fine" viewBox="0 0 24 24"><path d="M12 3v6M12 15v6M3 12h6M15 12h6M11 12h2"/></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><path d="M9 5L4 10l5 5M4 10h10c8 0 8 10 0 10h-3"/></symbol>
+  <symbol id="turn" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6M17 2v5h-5"/></symbol>
+  <symbol id="score" viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></symbol>
+  <symbol id="more" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</svg>
+
+<h2>A · Station: tool metal and guard-comb teeth</h2>
+<div class="wrap"><div class="stage a">
+  <div class="brand">FADE DISTRICT<small>BARBER CO.</small></div>
+  <div class="job">Chair 1<b>Mid skin fade</b>Guard 5 on top</div>
+  <div class="refs"><div class="ref r1"></div><div class="ref r2"></div><div class="ref r3"></div></div>
+  <div class="acts"><span>Undo</span><span class="on">Guides</span><span>Turn</span><span>Score</span><span>Menu</span></div>
+  <div class="tools">
+    <div class="tool on"><svg width="24" height="24"><use href="#clip"/></svg>Clipper</div>
+    <div class="tool"><svg width="24" height="24"><use href="#trim"/></svg>Trimmer</div>
+    <div class="tool"><svg width="24" height="24"><use href="#scoop"/></svg>Scoop</div>
+    <div class="tool"><svg width="24" height="24"><use href="#fine"/></svg>Precise</div>
+  </div>
+  <div class="len">4.5 <small>MM</small></div>
+  <div class="lever"><span>Open</span><span>Half</span><span class="on">Closed</span></div>
+  <div class="rail"><span>0</span><span>½</span><span>1</span><span>1½</span><span class="on">2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+</div></div>
+
+<h2>B · Shop ticket: paper, leather and a guard dial</h2>
+<div class="wrap"><div class="stage b">
+  <div class="ticket"><h3>WALK-IN</h3><p>Mid fade, clean blend. Five on top.</p>
+    <div class="row"><div class="ref r1"></div><div class="ref r2"></div><div class="ref r3"></div></div></div>
+  <div class="brand">FADE DISTRICT</div>
+  <div class="strap">
+    <div class="tool on"><svg width="24" height="24"><use href="#clip"/></svg>Clipper</div>
+    <div class="tool"><svg width="24" height="24"><use href="#trim"/></svg>Trimmer</div>
+    <div class="tool"><svg width="24" height="24"><use href="#scoop"/></svg>Scoop</div>
+    <div class="tool"><svg width="24" height="24"><use href="#fine"/></svg>Precise</div>
+  </div>
+  <div class="acts">
+    <div title="Undo"><svg width="20" height="20"><use href="#undo"/></svg></div>
+    <div title="Turn"><svg width="20" height="20"><use href="#turn"/></svg></div>
+    <div title="Score"><svg width="20" height="20"><use href="#score"/></svg></div>
+    <div title="Menu"><svg width="20" height="20"><use href="#more"/></svg></div>
+  </div>
+  <div class="dial"></div>
+  <div class="nums">
+    <span style="left:8px;bottom:5px">0</span><span style="left:32px;bottom:19px">½</span><span style="left:61px;bottom:30px">1</span><span style="left:94px;bottom:37px">1½</span><span class="on" style="left:130px;bottom:37px">2</span><span style="left:167px;bottom:42px">3</span><span style="left:204px;bottom:40px">4</span><span style="left:240px;bottom:35px">5</span><span style="left:273px;bottom:27px">6</span><span style="left:302px;bottom:16px">7</span><span style="left:326px;bottom:3px">8</span>
+  </div>
+  <div class="len">4.5 MM</div>
+  <div class="lever"><span>Open</span><span>Half</span><span class="on">Closed</span></div>
+</div></div>
+
+<script>
+function fit(){document.querySelectorAll('.wrap').forEach(w=>w.firstElementChild.style.transform='scale('+w.clientWidth/844+')')}
+addEventListener('resize',fit);fit();
+</script>
+</body></html>

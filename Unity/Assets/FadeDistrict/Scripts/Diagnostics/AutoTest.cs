@@ -38,6 +38,7 @@ namespace FadeDistrict
         IEnumerator Start()
         {
             Application.runInBackground = true;
+            AudioListener.volume = 0f;          // test runs are silent; nobody is listening
             Directory.CreateDirectory(_dir);
             yield return new WaitForSeconds(1.5f);
 

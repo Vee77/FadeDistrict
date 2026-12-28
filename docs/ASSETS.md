@@ -43,3 +43,5 @@ Added 2026-12-28 (CC0, MakeHuman system asset pack): young African, middle-aged 
 
 - `Art/Splash/mission_complete.png`: mission-completed picture generated with ChatGPT by the project owner (2026-12-27). The reward row and button painted in it are covered by the real interface.
 - `Art/Splash/title_shop.png`: title-screen barbershop made with ChatGPT by the project owner (2026-12-27).
+- `Art/Splash/career_shop.png`: run-down starting shop for the career page, ChatGPT, by the project owner (2026-12-27).
+  `docs/references/shop_upgraded.webp` is the upgraded shop, kept for shop upgrades later.

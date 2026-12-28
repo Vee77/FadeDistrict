@@ -75,6 +75,7 @@ namespace FadeDistrict.EditorTools
             app.missionArt = Picture("mission_complete.png");
             app.missionSides = Picture("mission_sides.png");
             app.titleArt = Picture("title_shop.png");
+            app.careerArt = Picture("career_shop.png");
             app.skinMaterial = skin; app.hairMaterial = hair; app.eyeMaterial = eye; app.browMaterial = brow;
             app.lashMaterial = lash; app.capeMaterial = cape; app.backdropMaterial = wall; app.metalMaterial = metal;
             app.clippingMaterial = clip; app.volume = profile;

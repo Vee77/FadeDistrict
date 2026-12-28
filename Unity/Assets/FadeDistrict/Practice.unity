@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &1762656214
+--- !u!1 &713348113
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,8 +127,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1762656216}
-  - component: {fileID: 1762656215}
+  - component: {fileID: 713348115}
+  - component: {fileID: 713348114}
   m_Layer: 0
   m_Name: Fade District
   m_TagString: Untagged
@@ -136,13 +136,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1762656215
+--- !u!114 &713348114
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1762656214}
+  m_GameObject: {fileID: 713348113}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a5c1224915a856e47a06d98f9284cb6e, type: 3}
@@ -169,6 +169,7 @@ MonoBehaviour:
   missionArt: {fileID: 2800000, guid: 57aeec4dbd1dcbf47a4900af085c7bc6, type: 3}
   missionSides: {fileID: 2800000, guid: ddb64101db1ba134a8b1a695b446bcf4, type: 3}
   titleArt: {fileID: 2800000, guid: bb3ea52628e2ffd4fa02dec4e1a4ca46, type: 3}
+  careerArt: {fileID: 2800000, guid: 61cdd8bc67a61db4cb14d3de680718f6, type: 3}
   skinMaterial: {fileID: 2100000, guid: 742f193b848cac14e82537b0575aed82, type: 2}
   hairMaterial: {fileID: 2100000, guid: 6a8d299428df05948a6d9b1689b8f8b3, type: 2}
   eyeMaterial: {fileID: 2100000, guid: df491d8d5c38b194199098ab0104cdc5, type: 2}
@@ -186,13 +187,13 @@ MonoBehaviour:
   BrushAt: {x: 0, y: 0, z: 0}
   BrushNormal: {x: 0, y: 0, z: 0}
   ForceCursor: 0
---- !u!4 &1762656216
+--- !u!4 &713348115
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1762656214}
+  m_GameObject: {fileID: 713348113}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -205,4 +206,4 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1762656216}
+  - {fileID: 713348115}

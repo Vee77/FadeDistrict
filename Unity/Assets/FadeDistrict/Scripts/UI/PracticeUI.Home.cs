@@ -12,6 +12,7 @@ namespace FadeDistrict
         public bool HomeOpen => _home && _home.gameObject.activeSelf;
 
         Image _wash;
+        RawImage _shop;
 
         void BuildHome(Transform canvas)
         {
@@ -20,7 +21,7 @@ namespace FadeDistrict
             _home.name = "home";
             Stretch(_home);
 
-            var shop = Picture(_home, _app.titleArt);
+            var shop = _shop = Picture(_home, _app.titleArt);
             var fit = shop.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
             fit.aspectRatio = (float)_app.titleArt.width / _app.titleArt.height;
@@ -64,6 +65,7 @@ namespace FadeDistrict
             foreach (Transform child in _page) Destroy(child.gameObject);
             Place(_page, new Vector2(0.5f, 0.5f), new Vector2(16, drop), new Vector2(262, 370));
             _wash.color = new Color(0, 0, 0, dim);
+            _shop.texture = _app.titleArt;
             return _page;
         }
 
@@ -124,6 +126,7 @@ namespace FadeDistrict
         void CareerPage()
         {
             NewPage("CAREER", $"{Career.PassStars} STARS OPENS THE NEXT CLIENT");
+            _shop.texture = _app.careerArt;            // where it starts: the run-down shop
             for (int i = 0; i < Career.Levels.Length; i++)
             {
                 int level = i;

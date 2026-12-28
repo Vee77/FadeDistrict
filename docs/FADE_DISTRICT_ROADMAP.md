@@ -344,3 +344,8 @@ After presenting the audit, begin with the highest-value cutting-experience impr
 Do not attempt to implement the entire roadmap in one pass.
 The goal is to make Fade District the most satisfying and authentic mobile barber simulator possible within a realistic solo-development budget.
 Fade District — Learn the craft. Master the fade. Own the district.
+
+---
+## Added 2026-12-27: free-to-play plan
+See `BRIEF_4_MONETIZATION.md` and `FADE_DISTRICT_MONETIZATION.md`. Six chapters (1 Fresh Out of School, 2 The Hustle free;
+3 Your Own Keys, 4 Building the Crew, 5 City Famous, 6 The Empire paid). Nothing is charged or limited until the owner approves.

@@ -96,6 +96,7 @@ namespace FadeDistrict
             yield return Sweeping();
             yield return Splash();
             Money();
+            Charging();
             yield return Store();
             yield return Tools();
             yield return Eyes();
@@ -403,6 +404,60 @@ namespace FadeDistrict
             Check("money: a good job pays once", paid && !again && Profile.Cash == cash + 30, $"cash {cash} to {Profile.Cash}");
             Check("money: a loan payment moves cash to debt", Profile.PayLoan() && Profile.Debt == debt - 50 && Profile.Cash == cash - 20,
                   $"debt {Profile.Debt}, cash {Profile.Cash}");
+        }
+
+        void Charging()
+        {
+            var clock = new System.DateTime(2027, 1, 10, 12, 0, 0, System.DateTimeKind.Utc);
+            var config = new MonetizationConfig { Enforce = true };
+            var store = new MemoryStore();
+            var shop = new MockPurchases();
+            var ads = new MockAds();
+            var m = new Monetization(config, store, shop, ads, () => clock);
+
+            for (int i = 0; i < 5; i++) m.CountCut("job" + i);
+            m.CountCut("job4");
+            Check("free: five cuts a day, none counted twice", !m.CanStartCut && m.Allowance.Used == 5, $"used {m.Allowance.Used}");
+
+            ads.WatchToEnd = false;
+            m.WatchForCuts(_ => { });
+            bool nothing = m.Allowance.Remaining == 0 && m.Allowance.AdsLeft == 3;
+            ads.WatchToEnd = true;
+            m.WatchForCuts(_ => { });
+            Check("free: only a finished ad gives two cuts", nothing && m.Allowance.Remaining == 2, $"left {m.Allowance.Remaining}");
+            Check("free: a repeated ad callback gets nothing", !m.Allowance.Reward("view2"), "");
+
+            int job = 100;
+            while (m.Allowance.Remaining > 0 || m.CanWatchForCuts)
+                if (m.Allowance.Remaining > 0) m.CountCut("job" + job++);
+                else m.WatchForCuts(_ => { });
+            Check("free: eleven cuts is the most in a day", m.Allowance.Used == 11 && !m.CanStartCut, $"used {m.Allowance.Used}");
+
+            var again = new Monetization(config, store, shop, ads, () => clock);
+            Check("free: restarting does not refill", !again.CanStartCut, "");
+            clock = clock.AddDays(-2);
+            Check("free: winding the clock back does not refill", !again.CanStartCut, "");
+            clock = clock.AddDays(3);
+            Check("free: the next day does", again.CanStartCut && again.Allowance.Remaining == 5, $"left {again.Allowance.Remaining}");
+
+            Check("free: chapters 3 to 6 are locked", again.CanOpenChapter(2) && !again.CanOpenChapter(3), "");
+            var result = PurchaseResult.Bought;
+            shop.Next = PurchaseResult.Cancelled; again.Buy(config.FullGame, r => result = r);
+            bool cancelled = result == PurchaseResult.Cancelled && !again.Owned.FullGame;
+            shop.Next = PurchaseResult.Pending; again.Buy(config.FullGame, r => result = r);
+            Check("shop: cancelled and pending buy nothing", cancelled && !again.Owned.FullGame, "");
+            shop.Next = PurchaseResult.Bought; again.Buy(config.FullGame, r => result = r);
+            for (int i = 0; i < 20; i++) again.CountCut("paid" + i);
+            Check("full game: every chapter, no limit, no ads",
+                  again.CanStartCut && again.CanOpenChapter(6) && !again.ShowInterstitialIfDue(() => { }) && again.Allowance.Used == 0, "");
+            again.Buy(config.FullGame, r => result = r);
+            Check("shop: cannot be bought twice", result == PurchaseResult.AlreadyOwned, $"{result}");
+            again.Owned.Revoke(config.FullGame);
+            bool gone = !again.Owned.FullGame;
+            again.Restore(_ => { });
+            Check("shop: a refund locks it and restore brings it back", gone && again.Owned.FullGame, "");
+            Check("today: nothing is limited or locked in the game", new Monetization(new MonetizationConfig(), new MemoryStore()).CanOpenChapter(6)
+                  && !new MonetizationConfig().Enforce, "");
         }
 
         IEnumerator Store()

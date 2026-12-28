@@ -11,24 +11,36 @@ namespace FadeDistrict
 
         public bool HomeOpen => _home && _home.gameObject.activeSelf;
 
+        Image _wash;
+
         void BuildHome(Transform canvas)
         {
             // covers everything, so nothing underneath can be touched and no hair gets cut by accident
-            _home = Block(canvas, new Color(0.05f, 0.045f, 0.042f, 0.45f));
+            _home = Block(canvas, Theme.Black);
             _home.name = "home";
             Stretch(_home);
-            var panel = Block(_home, Coal);
-            panel.anchorMin = Vector2.zero; panel.anchorMax = new Vector2(0, 1); panel.pivot = new Vector2(0, 0.5f);
-            panel.offsetMin = Vector2.zero; panel.offsetMax = new Vector2(304, 0);
-            var edge = Block(panel, Gold);
-            edge.anchorMin = new Vector2(1, 0); edge.anchorMax = Vector2.one; edge.pivot = new Vector2(1, 0.5f);
-            edge.offsetMin = new Vector2(-2, 0); edge.offsetMax = Vector2.zero;
-            _page = Rect("page", panel);
-            Place(_page, new Vector2(1, 0.5f), new Vector2(-18, 0), new Vector2(262, 370));
+
+            var shop = Picture(_home, _app.titleArt);
+            var fit = shop.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fit.aspectRatio = (float)_app.titleArt.width / _app.titleArt.height;
+
+            var wash = Block(_home, Clear);             // dims the shop behind the busier pages
+            Stretch(wash);
+            _wash = wash.GetComponent<Image>();
+            _wash.raycastTarget = false;
+
+            _page = Rect("page", _home);
             _home.gameObject.SetActive(false);
 
             if (!_greeted && !FadeApp.Testing && !_app.HasPendingCut) ShowHome(true);
             _greeted = true;
+        }
+
+        public void ShowCareer()
+        {
+            ShowHome(true);
+            CareerPage();
         }
 
         public void ShowHome(bool on)
@@ -40,13 +52,29 @@ namespace FadeDistrict
 
         RectTransform NewPage(string title, string sub)
         {
+            var page = EmptyPage(0f, 0.6f);
+            var top = new Vector2(0.5f, 1);
+            Heading(page, title, 28, Bright, top, -4, 32);
+            Heading(page, sub, 11, Cream, top, -40, 14);
+            return page;
+        }
+
+        RectTransform EmptyPage(float drop, float dim)
+        {
             foreach (Transform child in _page) Destroy(child.gameObject);
-            var top = new Vector2(0, 1);
-            var name = Label(_page, title, 30, Bright, TextAnchor.UpperLeft, 2f, FontStyle.Bold);
-            Place(name.rectTransform, top, new Vector2(0, -6), new Vector2(262, 34));
-            var under = Label(_page, sub, 11, Gold, TextAnchor.UpperLeft, 2f);
-            Place(under.rectTransform, top, new Vector2(0, -42), new Vector2(262, 14));
+            Place(_page, new Vector2(0.5f, 0.5f), new Vector2(16, drop), new Vector2(262, 370));
+            _wash.color = new Color(0, 0, 0, dim);
             return _page;
+        }
+
+        Text Heading(Transform parent, string words, int size, Color color, Vector2 anchor, float y, float height)
+        {
+            var text = Label(parent, words, size, color, TextAnchor.MiddleCenter, 2f, FontStyle.Bold);
+            Place(text.rectTransform, anchor, new Vector2(0, y), new Vector2(300, height));
+            var shadow = text.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0, 0, 0, 0.85f);
+            shadow.effectDistance = new Vector2(1.5f, -2f);
+            return text;
         }
 
         /// <summary>One wide button: a big word and a small line saying what it does.</summary>
@@ -56,21 +84,41 @@ namespace FadeDistrict
             Destroy(label.gameObject);
             fill.Lit = lit;
             var big = Label(fill.transform, title, 15, lit ? Coal : locked ? Metal : Cream, TextAnchor.UpperLeft, 1.4f, FontStyle.Bold);
-            Place(big.rectTransform, new Vector2(0, 1), new Vector2(14, detail == "" ? -(height - 20) / 2f : -8), new Vector2(width - 16, 20));
-            if (detail == "") return;
+            Place(big.rectTransform, new Vector2(0, 1), new Vector2(14, -8), new Vector2(width - 16, 20));
+            if (detail == "")
+            {
+                // one line: centred in its button, and a size down where the row is narrow
+                Stretch(big.rectTransform);
+                big.rectTransform.offsetMin = new Vector2(14, 0);
+                big.alignment = TextAnchor.MiddleLeft;
+                if (width < 262) big.fontSize = 13;
+                return;
+            }
             var small = Label(fill.transform, detail, 10, lit ? Coal : locked ? Metal : Soft, TextAnchor.LowerLeft, 0.8f);
             Place(small.rectTransform, new Vector2(0, 0), new Vector2(14, 7), new Vector2(width - 16, 14));
         }
 
         void HomePage()
         {
-            NewPage("FADE DISTRICT", "BARBER CO.");
+            var page = EmptyPage(-18f, 0.12f);
+            var top = new Vector2(0.5f, 1);
+
+            var crown = Rect("crown", page).gameObject.AddComponent<Crown>();
+            crown.color = Bright;
+            crown.raycastTarget = false;
+            Place(crown.rectTransform, top, new Vector2(0, -12), new Vector2(44, 22));
+            Heading(page, "FADE DISTRICT", 38, Cream, top, -34, 42);
+            var stripe = Block(page, Theme.Red);
+            Place(stripe, top, new Vector2(0, -76), new Vector2(230, 3));
+            Heading(page, "BARBER CAREER SIMULATOR", 10, Bright, top, -81, 14);
+
             var who = _app.Customer.name;
-            Choice(64, "CONTINUE", who + " is still in the chair", () => ShowHome(false), lit: true);
-            Choice(114, "CAREER", $"Client {Career.Open + 1} of {Career.Levels.Length} is waiting", CareerPage);
-            Choice(164, "PRACTICE", "Pick a cut, the barber talks you through it", PracticePage);
-            Choice(214, "FREE CUT", "No rules. Cut whatever you like", () => _app.StartCut(GameMode.FreeCut, _app.CustomerIndex_, -1));
-            Choice(264, "SETTINGS", "Sound, haptics, left hand", SettingsPage);
+            const float first = 102, step = 46;
+            Choice(first, "CONTINUE", who + " is still in the chair", () => ShowHome(false), height: 42, lit: true);
+            Choice(first + step, "CAREER", $"Client {Career.Open + 1} of {Career.Levels.Length} is waiting", CareerPage, height: 42);
+            Choice(first + step * 2, "PRACTICE", "Pick a cut, the barber talks you through it", PracticePage, height: 42);
+            Choice(first + step * 3, "FREE CUT", "No rules. Cut whatever you like", () => _app.StartCut(GameMode.FreeCut, _app.CustomerIndex_, -1), height: 42);
+            Choice(first + step * 4, "SETTINGS", "Sound, haptics, left hand", SettingsPage, height: 42);
         }
 
         void CareerPage()
@@ -83,10 +131,10 @@ namespace FadeDistrict
                 bool locked = i > Career.Open;
                 int stars = Career.Stars(i);
                 Choice(62 + i * 38, $"{i + 1}. {Customer.All[customer].name}  ·  {FadeStyle.All[style].name}".ToUpper(), "",
-                       () => _app.StartCareer(level), locked, 35, 0, 198);
+                       () => _app.StartCareer(level), locked, 35, 0, 212);
                 var mark = Label(_page, locked ? "LOCKED" : stars == 0 ? "NEW" : new string('★', stars), 11,
                                  locked ? Metal : Bright, TextAnchor.MiddleRight);
-                Place(mark.rectTransform, new Vector2(0, 1), new Vector2(198, -(62 + i * 38)), new Vector2(64, 35));
+                Place(mark.rectTransform, new Vector2(0, 1), new Vector2(212, -(62 + i * 38)), new Vector2(58, 35));
             }
             Choice(332, "BACK", "", HomePage, false, 30, 0, 90);
         }

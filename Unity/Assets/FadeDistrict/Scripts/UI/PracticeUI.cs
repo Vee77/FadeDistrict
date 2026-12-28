@@ -443,8 +443,7 @@ namespace FadeDistrict
         void CareerOnward()
         {
             if (NextClientOpen) { _app.StartCareer(Career.Level + 1); return; }
-            ShowHome(true);
-            CareerPage();
+            ShowCareer();
         }
 
         void NextTarget()

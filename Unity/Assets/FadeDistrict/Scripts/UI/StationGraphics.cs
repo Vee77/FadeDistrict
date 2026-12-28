@@ -25,6 +25,29 @@ namespace FadeDistrict
         }
     }
 
+    /// <summary>The crown over the shop's name.</summary>
+    public class Crown : MaskableGraphic
+    {
+        protected override void OnPopulateMesh(VertexHelper vh)
+        {
+            vh.Clear();
+            var r = rectTransform.rect;
+            Vector2 At(float x, float y) => new(r.xMin + r.width * x, r.yMin + r.height * y);
+            void Point(float left, float right, float tipX, float tipY)
+            {
+                int n = vh.currentVertCount;
+                vh.AddVert(At(left, 0.22f), color, Vector2.zero);
+                vh.AddVert(At(tipX, tipY), color, Vector2.zero);
+                vh.AddVert(At(right, 0.22f), color, Vector2.zero);
+                vh.AddTriangle(n, n + 1, n + 2);
+            }
+            Point(0.10f, 0.50f, 0.00f, 0.82f);
+            Point(0.26f, 0.74f, 0.50f, 1.00f);
+            Point(0.50f, 0.90f, 1.00f, 0.82f);
+            Strokes.Quad(vh, color, At(0.10f, 0f), At(0.10f, 0.16f), At(0.90f, 0.16f), At(0.90f, 0f));
+        }
+    }
+
     public class Strokes : MaskableGraphic
     {
         /// <summary>A neck brush: handle, collar and a fan of bristles.</summary>

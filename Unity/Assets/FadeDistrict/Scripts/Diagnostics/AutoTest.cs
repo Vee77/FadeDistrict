@@ -208,6 +208,8 @@ namespace FadeDistrict
             _app.Ui.ShowHome(true);
             Check("home: it opens", _app.Ui.HomeOpen, "");
             yield return Shot("35_home", 40f, 8f, 0.70f);
+            _app.Ui.ShowCareer();
+            yield return Shot("39_career", 40f, 8f, 0.70f);
             _app.Ui.ShowHome(false);
         }
 

@@ -10,7 +10,7 @@ namespace FadeDistrict
         [Header("Set by Editor/Build.cs")]
         public TextAsset[] heads;
         public Texture2D[] skins, eyes;
-        public Texture2D missionArt, missionSides;
+        public Texture2D missionArt, missionSides, titleArt;
         /// <summary>Kept across the scene reload that seats the next man.</summary>
         public static int CustomerIndex;
         public Customer Customer => Customer.All[CustomerIndex];

@@ -56,3 +56,4 @@ Added 2026-12-28 (CC0, MakeHuman system asset pack): young African, middle-aged 
 - `docs/references/supplies_catalog.webp` and `hire_barbers_screen.webp`: owner's ChatGPT art for supplies and the later staff screen (touch buttons in place of A/B).
 - `docs/references/schedule_screen.webp`: owner's ChatGPT art for the later shop schedule screen.
 - `docs/references/customers_screen.webp`: owner's ChatGPT art for the later customers screen (regulars, VIPs, requests).
+- `docs/references/customization_screen.webp`: owner's ChatGPT art for the later shop customization screen.

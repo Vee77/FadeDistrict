@@ -1,6 +1,6 @@
 # Exports the iPhone project from Unity and sends it to GitHub, where a Mac compiles it.
 #   powershell -ExecutionPolicy Bypass -File iphone.ps1          (add -NoExport to re-send the last export)
-# The finished app appears under Actions on the repository as "FadeDistrict-ipa".
+# The Mac sends the finished app to TestFlight (and keeps a spare "FadeDistrict-ipa" under Actions).
 param([switch]$NoExport)
 $ErrorActionPreference = "Stop"
 $p = $PSScriptRoot
@@ -41,4 +41,4 @@ git -C $work add -A
 git -C $work commit -q -m "iPhone export"
 git -C $work push -f $remote ios-export
 if ($LASTEXITCODE -ne 0) { exit 1 }
-"Sent. A Mac is now compiling it: check the Actions tab."
+"Sent. A Mac is now building it for TestFlight: watch the Actions tab."

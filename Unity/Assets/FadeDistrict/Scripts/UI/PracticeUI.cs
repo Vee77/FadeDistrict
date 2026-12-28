@@ -430,13 +430,14 @@ namespace FadeDistrict
             var onward = Framed(_results, "HOME", top, new Vector2(0, -304), new Vector2(160, 30), () =>
             {
                 if (NextClientOpen || ChapterEndPending || Profile.DayOver && Career.Mode == GameMode.Career) CareerOnward();
+                else if (Failed) TryAgain();
                 else ShowHome(true);
             });
             _refresh.Add(() =>
             {
                 bool report = Profile.DayOver && Career.Mode == GameMode.Career;
-                bool chapter = ChapterEndPending, go = report || chapter || NextClientOpen;
-                onward.label.text = report ? "DAY REPORT" : chapter ? "FINISH CHAPTER" : NextClientOpen ? "NEXT CLIENT" : "HOME";
+                bool chapter = ChapterEndPending, onward2 = report || chapter || NextClientOpen, go = onward2 || Failed;
+                onward.label.text = report ? "DAY REPORT" : chapter ? "FINISH CHAPTER" : NextClientOpen ? "NEXT CLIENT" : Failed ? "TRY AGAIN" : "HOME";
                 onward.fill.Lit = go;
                 onward.label.color = go ? Coal : Cream;
             });
@@ -473,6 +474,17 @@ namespace FadeDistrict
 
         /// <summary>The client after this one has been earned, by this cut or an earlier one.</summary>
         static bool NextClientOpen => Career.Mode == GameMode.Career && Career.Level < Career.Open;
+
+        /// <summary>A paying client who did not get three stars: the next one stays locked until he does.</summary>
+        internal bool Failed => Career.Mode == GameMode.Career && _app.Report != null && _app.Report.Stars < Career.PassStars;
+
+        /// <summary>The same client again, hair as he walked in.</summary>
+        internal void TryAgain()
+        {
+            _app.ShowMistakes = false;
+            _app.StartCareer(Career.Level);
+            _app.ResetHaircut();
+        }
 
         /// <summary>Straight to the next client; if he is still locked, show the list that says why.</summary>
         void CareerOnward()
@@ -561,7 +573,7 @@ namespace FadeDistrict
             _results.gameObject.SetActive(report != null);
             if (report == null) return;
             _resultTitle.text = $"{report.overall} / 100";
-            _resultBody.text = $"{report.Stars} OF 5 STARS\nLENGTH  {report.accuracy}\nBLEND  {report.blend}\n"
+            _resultBody.text = $"{report.Stars} OF 5 STARS{(Failed && !NextClientOpen ? $"  ·  NEED {Career.PassStars}" : "")}\nLENGTH  {report.accuracy}\nBLEND  {report.blend}\n"
                              + $"SYMMETRY  {report.symmetry}\nTIME  {(int)report.seconds / 60}:{(int)report.seconds % 60:00}\n{report.tip}\n\n\"{_app.Customer.Reaction(report.overall)}\"";
         }
 

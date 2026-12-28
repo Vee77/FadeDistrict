@@ -141,6 +141,7 @@ namespace FadeDistrict
 
             yield return Coach();
             yield return Controls();
+            yield return LowScore();
             var path = Path.Combine(_dir, "report.txt");
             File.WriteAllText(path, _report.ToString());
             var tour = new GameObject("customer tour").AddComponent<CustomerTour>();
@@ -466,6 +467,25 @@ namespace FadeDistrict
 #else
         void Charging() { }      // the pretend shop is not in a phone build
 #endif
+
+        /// <summary>A poor cut on a paying client must offer him again, not leave the player stuck.</summary>
+        IEnumerator LowScore()
+        {
+            if (Profile.DayOver) Profile.NextDay();
+            PlayerPrefs.DeleteKey("fd.stars.0");
+            _app.StartCareer(0);
+            for (int i = 0; i < 600 && (_app.Report != null || Career.Mode != GameMode.Career); i++) yield return null;
+            for (int i = 0; i < 30; i++) yield return null;
+            _app.ResetHaircut();
+            _app.Score();                        // not a single hair cut
+            yield return null;
+            yield return null;
+            Check("career: a poor cut is marked as failed", _app.Report != null && _app.Ui.Failed, _app.Report != null ? Line(_app.Report) : "no report");
+            yield return Shot("46_try_again", 40f, 8f, 0.70f);
+            _app.Ui.TryAgain();
+            for (int i = 0; i < 6; i++) yield return null;
+            Check("career: try again seats him fresh", _app.Report == null && Career.Mode == GameMode.Career && Career.Level == 0 && !_app.Ui.HomeOpen, "");
+        }
 
         IEnumerator WorkDay()
         {

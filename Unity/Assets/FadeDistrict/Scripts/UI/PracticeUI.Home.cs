@@ -110,7 +110,8 @@ namespace FadeDistrict
             string On(bool b) => b ? "ON" : "OFF";
             var f = _app.Feedback;
             Choice(64, "SOUND  " + On(f.Sound), "", () => { f.Sound = !f.Sound; SettingsPage(); }, false, 40);
-            Choice(108, "HAPTICS  " + On(f.Haptics), "", () => { f.Haptics = !f.Haptics; SettingsPage(); }, false, 40);
+            string[] strength = { "OFF", "LIGHT", "STRONG" };
+            Choice(108, "HAPTICS  " + strength[Prefs.Haptics], "", () => { Prefs.Haptics = (Prefs.Haptics + 1) % 3; SettingsPage(); }, false, 40);
             Choice(152, "HAIR FALL  " + On(f.Particles), "", () => { f.Particles = !f.Particles; SettingsPage(); }, false, 40);
             Choice(196, "LEFT HAND  " + On(_app.LeftHanded), "", () => { _app.LeftHanded = !_app.LeftHanded; LayoutSides(); SettingsPage(); }, false, 40);
             Choice(244, "BACK", "", HomePage, false, 30, 0, 90);

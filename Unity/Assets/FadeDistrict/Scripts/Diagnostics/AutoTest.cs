@@ -85,6 +85,7 @@ namespace FadeDistrict
             yield return Shots("4_length_map");
             _app.ShowLengthMap = false;
             yield return Targets();
+            yield return Sweeping();
             yield return Tools();
             yield return Eyes();
 
@@ -361,6 +362,39 @@ namespace FadeDistrict
         }
 
         /// <summary>Pictures of the tools on the head, and a recording of what they sound like.</summary>
+        /// <summary>Cut hair lands on the cape and face, the brush takes it away, and it never changes the haircut.</summary>
+        IEnumerator Sweeping()
+        {
+            var clippings = _app.Clippings;
+            clippings.Clear();
+            var eye = _app.Head.eyeY;
+            foreach (var x in new[] { -0.12f, -0.07f, 0.07f, 0.12f })
+                clippings.Drop(new Vector3(x, eye + 0.05f, 0.02f), Vector3.right * Mathf.Sign(x), 250, 0.008f);
+            for (int i = 0; i < 200; i++) clippings.Step(0.02f);
+            int lying = clippings.Lying;
+            Check("clippings: cut hair comes to rest", lying > 600, $"{lying} of 1000");
+            var hair = (float[])_app.Field.Length.Clone();
+            _app.Brushing = true;
+            yield return null;
+            yield return Shot("36_clippings", 40f, 30f, 0.80f);
+            var cape = _app.CapeCollider;
+            for (float x = -0.30f; x <= 0.30f; x += 0.025f)
+            for (float z = -0.22f; z <= 0.24f; z += 0.025f)
+                if (cape.Raycast(new Ray(new Vector3(x, eye, z), Vector3.down), out var hit, 1f)) _app.Sweep(hit.point, hit.normal);
+            Check("brush: sweeps the cape", clippings.Lying < lying / 5, $"{lying} -> {clippings.Lying}");
+            Check("brush: never cuts", Same(hair, _app.Field.Length), "");
+            if (cape.Raycast(new Ray(new Vector3(-0.12f, eye, -0.04f), Vector3.down), out var spot, 1f))
+            {
+                _app.BrushAt = spot.point;
+                _app.BrushNormal = spot.normal;
+                _app.ForceCursor = true;
+                yield return Shot("37_brush", 50f, 30f, 0.80f);
+                _app.ForceCursor = false;
+            }
+            _app.Brushing = false;
+            clippings.Clear();
+        }
+
         IEnumerator Tools()
         {
             var s = _app.Clipper.Settings;

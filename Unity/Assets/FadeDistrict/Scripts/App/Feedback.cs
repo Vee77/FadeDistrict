@@ -5,18 +5,21 @@ namespace FadeDistrict
     /// <summary>Clipper buzz (synthesised here, so no licensing), falling hair and haptics. Each switches off on its own.</summary>
     public class Feedback : MonoBehaviour
     {
-        public bool Sound = true, Particles = true, Haptics = true;
+        public bool Sound { get => Prefs.Sound; set => Prefs.Sound = value; }
+        public bool Particles { get => Prefs.HairFall; set => Prefs.HairFall = value; }
+        public bool Haptics { get => Prefs.Haptics > 0; set => Prefs.Haptics = value ? 2 : 0; }
 
-        ParticleSystem _bits;
+        Clippings _clippings;
         AudioSource _source;
-        float _nextHaptic, _spawnDebt;
+        float _nextHaptic, _spawnDebt, _brush;
 
         ToolSynth _synth;
         int _guard = -1, _lever = -1;
         bool _wasTrimmer;
 
-        public void Init(Material clipping)
+        public void Init(Clippings clippings)
         {
+            _clippings = clippings;
             int rate = AudioSettings.outputSampleRate;
             _synth = new ToolSynth(rate);
             _source = gameObject.AddComponent<AudioSource>();
@@ -24,61 +27,44 @@ namespace FadeDistrict
             _source.loop = true;
             _source.clip = AudioClip.Create("tool", rate, 1, rate, false);
             _source.Play();
-
-            var go = new GameObject("falling hair");
-            _bits = go.AddComponent<ParticleSystem>();
-            _bits.Stop();
-            var main = _bits.main;
-            main.playOnAwake = false;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.startLifetime = 1.1f;
-            main.startSpeed = 0f;
-            main.gravityModifier = 0.11f;
-            main.maxParticles = 900;
-            main.startSize = 0.0005f;
-            var emission = _bits.emission;
-            emission.enabled = false;
-            var shape = _bits.shape;
-            shape.enabled = false;
-            var pr = go.GetComponent<ParticleSystemRenderer>();
-            pr.sharedMaterial = clipping;
-            pr.renderMode = ParticleSystemRenderMode.Stretch;
-            pr.lengthScale = 3.5f;
-            _bits.Play();
         }
 
-        public void Tick(float removed, Vector3 where, Vector3 normal, bool running, ClipperSettings s)
+        /// <summary>The brush is moving: 0 still, 1 a quick sweep.</summary>
+        public void Brushed(float speed) => _brush = Mathf.Max(_brush, Mathf.Clamp01(speed));
+
+        public void Tick(float removed, int cells, Vector3 where, Vector3 normal, bool running, ClipperSettings s)
         {
-            // 'removed' is metres of hair summed over map cells
-            float load = Mathf.Clamp01(removed / 1.5f);
+            // 'removed' is metres of hair summed over map cells; per second, so slow frames do not read as heavy cuts
+            float load = Mathf.Clamp01(removed / (90f * Mathf.Clamp(Time.deltaTime, 1f / 120f, 1f / 20f)));
             _source.mute = !Sound;
             _synth.Running = running;
             _synth.Trimmer = s.trimmer;
             _synth.Load = load;
             _synth.Coarseness = s.trimmer ? 0f : Mathf.Clamp01(s.LengthMm / 16f);
-            if (_guard >= 0 && (_guard != s.guard || _lever != (int)s.lever || _wasTrimmer != s.trimmer)) _synth.Click();
+            _synth.Brush = _brush;
+            _brush *= Mathf.Exp(-10f * Time.deltaTime);
+            if (_guard >= 0)
+            {
+                if (_guard != s.guard || _wasTrimmer != s.trimmer) _synth.Snap();      // a comb or a tool changed
+                else if (_lever != (int)s.lever) _synth.Click();                        // the lever's notch
+            }
             _guard = s.guard; _lever = (int)s.lever; _wasTrimmer = s.trimmer;
             if (removed <= 0f) return;
             if (Particles)
             {
+                // more hair off, more pieces; longer hair off, longer pieces
                 _spawnDebt += Mathf.Min(removed * 14f, 14f);
-                while (_spawnDebt >= 1f)
-                {
-                    _spawnDebt -= 1f;
-                    var p = new ParticleSystem.EmitParams
-                    {
-                        position = where + Random.insideUnitSphere * 0.008f + normal * 0.006f,
-                        velocity = normal * Random.Range(0.02f, 0.09f) + Random.insideUnitSphere * 0.04f,
-                        startColor = new Color(0.10f, 0.065f, 0.04f),
-                        startSize = Random.Range(0.00035f, 0.0006f)
-                    };
-                    _bits.Emit(p, 1);
-                }
+                int count = (int)_spawnDebt;
+                _spawnDebt -= count;
+                float length = Mathf.Clamp(removed / Mathf.Max(cells, 1) * 0.45f, 0.0018f, 0.011f);
+                if (count > 0) _clippings.Drop(where, normal, count, length);
             }
             if (Haptics && load > 0.05f && Time.unscaledTime >= _nextHaptic)
             {
-                _nextHaptic = Time.unscaledTime + 0.07f;
-                NativeHaptics.Tick(Mathf.Lerp(0.3f, 0.8f, load));
+                bool heavy = load > 0.6f;
+                _nextHaptic = Time.unscaledTime + (heavy ? 0.05f : 0.08f);
+                float strength = Prefs.Haptics > 1 ? 1f : 0.55f;
+                NativeHaptics.Tick(Mathf.Lerp(0.35f, 1f, load) * strength);
             }
         }
 

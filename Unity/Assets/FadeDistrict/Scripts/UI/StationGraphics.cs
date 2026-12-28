@@ -9,6 +9,16 @@ namespace FadeDistrict
     /// <summary>A line icon, drawn on a 24 x 24 grid with y pointing down.</summary>
     public class Strokes : MaskableGraphic
     {
+        /// <summary>A neck brush: handle, collar and a fan of bristles.</summary>
+        public static readonly Vector2[][] Brush =
+        {
+            new Vector2[] { new(10.5f, 2f), new(13.5f, 2f), new(13f, 10f), new(11f, 10f), new(10.5f, 2f) },
+            new Vector2[] { new(8.5f, 10f), new(15.5f, 10f), new(15.5f, 13f), new(8.5f, 13f), new(8.5f, 10f) },
+            new Vector2[] { new(9f, 13f), new(5f, 22f) }, new Vector2[] { new(10.5f, 13f), new(8.5f, 22f) },
+            new Vector2[] { new(12f, 13f), new(12f, 22f) }, new Vector2[] { new(13.5f, 13f), new(15.5f, 22f) },
+            new Vector2[] { new(15f, 13f), new(19f, 22f) }
+        };
+
         public Vector2[][] paths;
         public float weight = 1.6f;
 

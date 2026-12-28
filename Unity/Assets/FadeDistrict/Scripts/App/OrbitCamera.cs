@@ -8,7 +8,10 @@ namespace FadeDistrict
     {
         public Camera Camera { get; private set; }
         public float Yaw = 35f, Pitch = 6f, Distance = 0.74f;
-        float _yaw = 35f, _pitch = 6f, _distance = 0.74f;
+        float _yaw = 35f, _pitch = 6f, _distance = 0.74f, _low;
+
+        /// <summary>Step back and look down at the shoulders, where the cut hair lies.</summary>
+        public bool Low;
 
         void Awake() => Camera = GetComponent<Camera>();
 
@@ -31,6 +34,7 @@ namespace FadeDistrict
             Yaw = _yaw = yaw;
             Pitch = _pitch = pitch;
             Distance = _distance = distance;
+            _low = Low ? 1f : 0f;
             Place();
         }
 
@@ -40,6 +44,7 @@ namespace FadeDistrict
             _yaw = Mathf.LerpAngle(_yaw, Yaw, k);
             _pitch = Mathf.Lerp(_pitch, Pitch, k);
             _distance = Mathf.Lerp(_distance, Distance, k);
+            _low = Mathf.Lerp(_low, Low ? 1f : 0f, 1f - Mathf.Exp(-6f * Time.unscaledDeltaTime));
             Place();
         }
 
@@ -47,8 +52,9 @@ namespace FadeDistrict
         {
             // yaw 0 looks at the face (the face points down -Z)
             var rotation = Quaternion.Euler(_pitch, _yaw, 0f);
-            var target = new Vector3(0f, _focus ?? -0.024f, 0f);
-            transform.SetPositionAndRotation(target - rotation * Vector3.forward * _distance, rotation);
+            var target = new Vector3(0f, _focus ?? Mathf.Lerp(-0.024f, -0.115f, _low), 0f);
+            float back = _distance * (1f + 0.32f * _low);
+            transform.SetPositionAndRotation(target - rotation * Vector3.forward * back, rotation);
         }
     }
 }

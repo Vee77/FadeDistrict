@@ -221,7 +221,7 @@ namespace FadeDistrict
                 var label = Label(cell, ClipperSettings.GuardNames[i], 17, Cream, TextAnchor.MiddleCenter);
                 Stretch(label.rectTransform);
                 label.rectTransform.offsetMax = new Vector2(0, -8);
-                Tap(cell, () => { s.guard = index; s.trimmer = false; });
+                Tap(cell, () => { s.guard = index; s.trimmer = false; _app.Brushing = false; });
                 _refresh.Add(() =>
                 {
                     bool on = !s.trimmer && s.guard == index;
@@ -246,7 +246,7 @@ namespace FadeDistrict
                 var label = Label(segment, name, 10, Cream, TextAnchor.MiddleCenter, 1.4f);
                 Stretch(label.rectTransform);
                 var image = segment.GetComponent<Image>();
-                Tap(segment, () => s.lever = value);
+                Tap(segment, () => { s.lever = value; _app.Brushing = false; });
                 _refresh.Add(() =>
                 {
                     bool on = s.lever == value;
@@ -264,23 +264,24 @@ namespace FadeDistrict
             _toolPlate.edge = Copper;
             _tools = _toolPlate.rectTransform;
 
-            Tool(0, "CLIPPER", Strokes.Clipper, () => s.trimmer = false, () => !s.trimmer);
-            Tool(1, "TRIMMER", Strokes.Trimmer, () => s.trimmer = true, () => s.trimmer);
+            Tool(0, "CLIPPER", Strokes.Clipper, () => { s.trimmer = false; _app.Brushing = false; }, () => !s.trimmer && !_app.Brushing);
+            Tool(1, "TRIMMER", Strokes.Trimmer, () => { s.trimmer = true; _app.Brushing = false; }, () => s.trimmer && !_app.Brushing);
             Tool(2, "SCOOP", Strokes.Scoop, () => s.scoop = !s.scoop, () => s.scoop && !s.trimmer);
             Tool(3, "PRECISE", Strokes.Precise, () => s.precision = !s.precision, () => s.precision);
+            Tool(4, "BRUSH", Strokes.Brush, () => _app.Brushing = !_app.Brushing, () => _app.Brushing);
         }
 
         void Tool(int slot, string name, Vector2[][] icon, Action run, Func<bool> on)
         {
             var cell = Block(_tools, Clear);
-            Place(cell, new Vector2(0.5f, 1), new Vector2(0, -12 - slot * 52), new Vector2(60, 52));
+            Place(cell, new Vector2(0.5f, 1), new Vector2(0, -12 - slot * 48), new Vector2(60, 48));
             var glyph = Rect("icon", cell).gameObject.AddComponent<Strokes>();
             glyph.paths = icon;
             glyph.raycastTarget = false;
-            Place(glyph.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(24, 24));
+            Place(glyph.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -7), new Vector2(23, 23));
             var label = Label(cell, name, 8, Soft, TextAnchor.LowerCenter, 1.2f);
-            Place(label.rectTransform, new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(60, 10));
-            if (slot < 3)
+            Place(label.rectTransform, new Vector2(0.5f, 0), new Vector2(0, 6), new Vector2(60, 10));
+            if (slot < 4)
             {
                 var divider = Block(cell, Rule);
                 Place(divider, new Vector2(0.5f, 0), Vector2.zero, new Vector2(52, 1));
@@ -464,7 +465,7 @@ namespace FadeDistrict
             float tool = left ? 0f : 1f, other = 1f - tool;
             float Toward(float side, float x) => side > 0.5f ? -x : x;
 
-            Place(_tools, new Vector2(tool, 1), new Vector2(0, -68), new Vector2(60, 232));
+            Place(_tools, new Vector2(tool, 1), new Vector2(0, -66), new Vector2(60, 264));
             _toolPlate.Mirrored = left;
             Place(_refs, new Vector2(other, 1), new Vector2(Toward(other, 14), -60), new Vector2(61, 156));
             Place(_actions, new Vector2(other, 0), new Vector2(Toward(other, 16), 10), new Vector2(74, 150));
@@ -478,9 +479,11 @@ namespace FadeDistrict
             Place(_lever, new Vector2(tool, 0), new Vector2(Toward(tool, 74), 62), new Vector2(182, 32));
         }
 
+        Rect _area;
+
         void ApplySafeArea()
         {
-            var safe = Screen.safeArea;
+            var safe = _area = Screen.safeArea;
             _safe.anchorMin = new Vector2(safe.xMin / Screen.width, safe.yMin / Screen.height);
             _safe.anchorMax = new Vector2(safe.xMax / Screen.width, safe.yMax / Screen.height);
             _safe.offsetMin = _safe.offsetMax = Vector2.zero;
@@ -516,6 +519,7 @@ namespace FadeDistrict
 
         void Update()
         {
+            if (Screen.safeArea != _area) ApplySafeArea();      // turned to the other landscape, notch on the other side
             Refresh();
             RefreshCoach();
             float ms = Time.unscaledDeltaTime * 1000f;

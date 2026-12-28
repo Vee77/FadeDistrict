@@ -6,7 +6,7 @@ $p = $PSScriptRoot
 $method, $dir = if ($Check) { "BuildCheck", "Check" } else { "BuildWindows", "Windows" }
 $unity = "C:\Program Files\Unity\Hub\Editor\6000.7.1f1\Editor\Unity.exe"
 if (-not $NoBuild) {
-    $a = "-batchmode -quit -projectPath `"$p\Unity`" -executeMethod FadeDistrict.EditorTools.Build.$method -logFile `"$p\unity-build.log`""
+    $a = "-batchmode -quit -buildTarget StandaloneWindows64 -projectPath `"$p\Unity`" -executeMethod FadeDistrict.EditorTools.Build.$method -logFile `"$p\unity-build.log`""
     $b = Start-Process $unity -ArgumentList $a -PassThru -Wait
     Select-String "$p\unity-build.log" -Pattern "error CS|Shader error|FDBUILD" | Select-Object -ExpandProperty Line -Unique
     if ($b.ExitCode -ne 0) { exit 1 }

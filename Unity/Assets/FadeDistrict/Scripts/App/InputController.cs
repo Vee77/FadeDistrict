@@ -14,7 +14,7 @@ namespace FadeDistrict
     /// </summary>
     public class InputController : MonoBehaviour
     {
-        enum Mode { Idle, Cutting, Turning, Pinching, Blocked }
+        enum Mode { Idle, Cutting, Turning, Pinching, Blocked, Brushing }
 
         /// <summary>A second finger this soon after the first means it was a camera gesture, not a cut.</summary>
         const float GestureGrace = 0.22f;
@@ -51,6 +51,8 @@ namespace FadeDistrict
             var ray = _app.Orbit.Camera.ScreenPointToRay(screen);
             return _app.HeadCollider.Raycast(ray, out hit, 3f);
         }
+
+        bool HitSurface(Vector2 screen, out RaycastHit hit) => _app.HitSurface(_app.Orbit.Camera.ScreenPointToRay(screen), out hit);
 
         /// <summary>Hair-bearing part of the head, with a margin so strokes can start just below the hairline.</summary>
         bool Cuttable(Vector3 p) => p.y > _app.Head.eyeY - 0.085f && !(p.z < -0.075f && p.y < _app.Head.eyeY + 0.035f);
@@ -123,8 +125,16 @@ namespace FadeDistrict
             else
             {
                 if (_mode != Mode.Idle) End();
-                ShowCursor = !RotateOnly && !OverUI(p) && HitHead(p, out var h) && Cuttable(h.point);
-                if (ShowCursor) { HitHead(p, out var hit); _app.Clipper.Hover(hit.point, SmoothNormal(hit)); }
+                if (_app.Brushing)
+                {
+                    ShowCursor = !RotateOnly && !OverUI(p) && HitSurface(p, out var over);
+                    if (ShowCursor) { HitSurface(p, out var spot); _app.BrushAt = spot.point; _app.BrushNormal = spot.normal; }
+                }
+                else
+                {
+                    ShowCursor = !RotateOnly && !OverUI(p) && HitHead(p, out var h) && Cuttable(h.point);
+                    if (ShowCursor) { HitHead(p, out var hit); _app.Clipper.Hover(hit.point, SmoothNormal(hit)); }
+                }
             }
 
             var kb = Keyboard.current;
@@ -137,7 +147,13 @@ namespace FadeDistrict
             _lastPos = finger;
             _pressTime = Time.unscaledTime;
             _cutPos = ToolPoint(finger, touch);
-            if (!RotateOnly && HitHead(_cutPos, out var hit) && Cuttable(hit.point))
+            if (_app.Brushing && !RotateOnly && HitSurface(_cutPos, out var spot))
+            {
+                _mode = Mode.Brushing;
+                _app.Sweep(spot.point, spot.normal);
+                ShowCursor = true;
+            }
+            else if (!_app.Brushing && !RotateOnly && HitHead(_cutPos, out var hit) && Cuttable(hit.point))
             {
                 _mode = Mode.Cutting;
                 _app.Clipper.Press(hit.point, SmoothNormal(hit));
@@ -156,6 +172,14 @@ namespace FadeDistrict
             {
                 _app.Orbit.Rotate(finger - _lastPos);
                 _lastPos = finger;
+                return;
+            }
+            if (_mode == Mode.Brushing)
+            {
+                int sweeps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(_cutPos, finger) / 24f));
+                for (int i = 1; i <= sweeps; i++)
+                    if (HitSurface(Vector2.Lerp(_cutPos, finger, i / (float)sweeps), out var spot)) _app.Sweep(spot.point, spot.normal);
+                _cutPos = _lastPos = finger;
                 return;
             }
             if (_mode != Mode.Cutting) return;

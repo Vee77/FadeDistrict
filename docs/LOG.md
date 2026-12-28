@@ -51,3 +51,10 @@
 - The clipper model is a placeholder and hides some of the area below the blade.
 - Face realism is limited by the free skin texture and eyes; see `ASSETS.md`.
 - Cutting runs on the main thread; move to Unity Jobs before the phone pass if it stutters.
+
+### 2026-12-27, evening
+- Two more briefs saved: `FADE_DISTRICT_ROADMAP.md` and `FADE_DISTRICT_CAREER_DESIGN.md`; audit and order of work in `AUDIT_AND_PLAN.md`.
+- Heavier cutting sound, separate comb snap, haptic strength, clippings on cape and face, neck brush, brush camera view.
+- Fixed: settings forgotten between customers; career job passable with another cut; safe area read once;
+  Windows test build missing shaders after an iPhone export (`test.ps1` now names the Windows target).
+- Automated test passes on Windows. The new sound, haptics and brush have not been tried by a person or on the phone.

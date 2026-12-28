@@ -13,7 +13,7 @@ namespace FadeDistrict
                               Chrome = new(0.72f, 0.72f, 0.74f), Rubber = new(0.018f, 0.017f, 0.016f);
 
         readonly Material _material;
-        readonly Transform _root, _clipper, _trimmer, _lever, _guardMount;
+        readonly Transform _root, _clipper, _trimmer, _lever, _guardMount, _brush;
         readonly Dictionary<int, GameObject> _guards = new();
 
         public ToolModels(Material material)
@@ -60,14 +60,63 @@ namespace FadeDistrict
                 Loft(slim, "knurl", Gunmetal, 0.4f, 0.5f, (-0.044f - i * 0.0031f, 0.0246f, 0.0226f, 0.010f), (-0.0452f - i * 0.0031f, 0.0246f, 0.0226f, 0.010f));
             Loft(slim, "cap", Gunmetal, 0.5f, 0.6f, (-0.098f, 0.022f, 0.020f, 0.010f), (-0.104f, 0.016f, 0.014f, 0.010f));
 
+            // ---- neck brush: a turned wooden handle, a copper collar and a soft head of bristles
+            _brush = Group("neck brush", new GameObject("brush mount").transform);
+            var wood = new Color(0.16f, 0.085f, 0.040f);
+            var hairs = new Color(0.52f, 0.44f, 0.33f);
+            for (int i = 0; i < 90; i++)
+            {
+                // a sunflower spread fills the round head evenly
+                float r = Mathf.Sqrt((i + 0.5f) / 90f), a = i * 2.39996f;
+                var root = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
+                float x = root.x * 0.011f, y = root.y * 0.007f, fan = 1f + 0.55f * r * r;
+                Loft2(_brush, "bristle", hairs, x * fan, y * fan, 0.001f + r * r * 0.004f, x, y, 0.024f, 0.00045f);
+            }
+            var grip = Group("grip", _brush);
+            grip.localRotation = Quaternion.Euler(90f, 0f, 0f);      // the shapes run along y; stand them out from the scalp
+            Loft(grip, "collar", Copper, 0.8f, 1f, (0.023f, 0.021f, 0.015f, 0f), (0.033f, 0.021f, 0.015f, 0f));
+            Loft(grip, "handle", wood, 0.55f, 0f, (0.033f, 0.016f, 0.012f, 0f), (0.046f, 0.010f, 0.009f, 0f),
+                 (0.074f, 0.015f, 0.013f, 0f), (0.084f, 0.006f, 0.005f, 0f));
+            _brush.parent.gameObject.SetActive(false);
+
             _root.gameObject.SetActive(false);
         }
 
-        public void Hide() => _root.gameObject.SetActive(false);
+        /// <summary>One tapering bristle from the collar (x1, y1, z1) out to its tip (x0, y0, z0).</summary>
+        void Loft2(Transform parent, string name, Color color, float x0, float y0, float z0, float x1, float y1, float z1, float thick)
+        {
+            var mesh = new MeshBuilder();
+            var top = new Vector3(x1, y1, z1);
+            var tip = new Vector3(x0, y0, z0);
+            var middle = (top + tip) * 0.5f;
+            for (int k = 0; k < 3; k++)
+            {
+                float a = k * 2.0944f, b = (k + 1) * 2.0944f;
+                mesh.Face(middle, top + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * thick, top + new Vector3(Mathf.Cos(b), Mathf.Sin(b), 0) * thick, tip);
+            }
+            Part(parent, name, mesh.Build(), color, 0.2f, 0f);
+        }
+
+        /// <summary>Stands the brush with its bristle tips on the surface, handle towards the barber.</summary>
+        public void PoseBrush(Vector3 point, Vector3 normal)
+        {
+            _root.gameObject.SetActive(false);
+            var mount = _brush.parent;
+            mount.gameObject.SetActive(true);
+            var up = Mathf.Abs(normal.y) > 0.95f ? Vector3.forward : Vector3.up;
+            mount.SetPositionAndRotation(point, Quaternion.LookRotation(normal, up));
+        }
+
+        public void Hide()
+        {
+            _root.gameObject.SetActive(false);
+            _brush.parent.gameObject.SetActive(false);
+        }
 
         /// <summary>Stands the tool on the scalp: the comb fills the gap between blade and skin.</summary>
         public void Pose(ClipperSettings s, Vector3 point, Vector3 normal, Vector3 along, float rise, bool running)
         {
+            _brush.parent.gameObject.SetActive(false);
             _root.gameObject.SetActive(true);
             _clipper.gameObject.SetActive(!s.trimmer);
             _trimmer.gameObject.SetActive(s.trimmer);

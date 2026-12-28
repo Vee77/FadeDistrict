@@ -168,6 +168,7 @@ namespace FadeDistrict
         public void ResetHaircut()
         {
             Field.ResetHaircut();
+            if (Clippings) Clippings.Clear();
             if (Coach != null) CoachGo(0);
             Report = null;
             ShowMistakes = false;
@@ -179,7 +180,9 @@ namespace FadeDistrict
             if (Target == null) return;
             _columns ??= TargetHaircut.SampleColumns(HeadCollider, Head.eyeY);
             Report = Target.Judge(_columns, Time.time - _started);
-            if (Career.Mode == GameMode.Career) Career.Record(Career.Level, Report.Stars);
+            // only the job this client asked for counts towards the career
+            if (Career.Mode == GameMode.Career && Career.Levels[Career.Level] == (CustomerIndex, TargetIndex))
+                Career.Record(Career.Level, Report.Stars);
         }
 
         public void CloseReport() => Report = null;
@@ -193,7 +196,35 @@ namespace FadeDistrict
         }
 
         public bool ShowLengthMap;
-        public bool LeftHanded;
+        public bool LeftHanded { get => Prefs.LeftHanded; set => Prefs.LeftHanded = value; }
+
+        /// <summary>The neck brush is in hand instead of a blade.</summary>
+        public bool Brushing;
+        public Clippings Clippings { get; private set; }
+        public MeshCollider CapeCollider { get; private set; }
+        public Vector3 BrushAt, BrushNormal;
+        Vector3 _brushed;
+        float _brushedAt;
+
+        /// <summary>Whatever the finger is over that a brush can sweep: skin or cape.</summary>
+        public bool HitSurface(Ray ray, out RaycastHit hit)
+        {
+            bool head = HeadCollider.Raycast(ray, out var onHead, 3f), cape = CapeCollider.Raycast(ray, out var onCape, 3f);
+            hit = head && (!cape || onHead.distance < onCape.distance) ? onHead : onCape;
+            return head || cape;
+        }
+
+        public void Sweep(Vector3 point, Vector3 normal)
+        {
+            float since = Time.unscaledTime - _brushedAt;
+            Vector3 step = since < 0.25f ? point - _brushed : Vector3.zero;
+            BrushAt = point;
+            BrushNormal = normal;
+            _brushed = point;
+            _brushedAt = Time.unscaledTime;
+            Clippings.Brush(point, step, 0.030f);
+            if (step != Vector3.zero) Feedback.Brushed(step.magnitude / Mathf.Max(Time.unscaledDeltaTime, 0.004f) * 2.5f);
+        }
 
         Light _key;
         ToolModels _tools;
@@ -242,8 +273,13 @@ namespace FadeDistrict
             BuildStudio();
             _tools = new ToolModels(metalMaterial);
 
+            // cut hair keeps the man's own colour, lifted a little so it reads on a black cape
+            clippingMaterial = new Material(clippingMaterial);
+            clippingMaterial.SetColor("_Color", Color.Lerp(who.hair * 1.8f, new Color(0.42f, 0.34f, 0.27f), 0.45f));
+            Clippings = gameObject.AddComponent<Clippings>();
+            Clippings.Init(clippingMaterial, HeadCollider, CapeCollider, Head.eyeY);
             Feedback = gameObject.AddComponent<Feedback>();
-            Feedback.Init(clippingMaterial);
+            Feedback.Init(Clippings);
             Controls = gameObject.AddComponent<InputController>();
             Controls.Init(this);
             _low = new GraphicsBuffer(GraphicsBuffer.Target.Structured, HairField.Size * HairField.Size, sizeof(float));
@@ -336,6 +372,12 @@ namespace FadeDistrict
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = capeMaterial;
             _previewParts.Add((mesh, capeMaterial));
+
+            // cut hair and the brush need to find the cloth, from either side of it
+            var both = new System.Collections.Generic.List<int>(tris);
+            for (int i = 0; i < tris.Count; i += 3) both.AddRange(new[] { tris[i], tris[i + 2], tris[i + 1] });
+            CapeCollider = go.AddComponent<MeshCollider>();
+            CapeCollider.sharedMesh = new Mesh { name = "cape shape", vertices = verts, triangles = both.ToArray() };
         }
 
         void BuildStudio()
@@ -401,6 +443,7 @@ namespace FadeDistrict
             Shader.SetGlobalColor("_FDRimColor", new Color(0.85f, 0.66f, 0.45f));
             Shader.SetGlobalFloat("_FDShowMap", ShowMistakes && Target != null ? 2f : ShowLengthMap ? 1f : 0f);
             RunCoach();
+            Orbit.Low = Brushing;
             // line height, wanted length, and whether to draw them
             Shader.SetGlobalVector("_FDGuide", !Coaching || Coach.Finished ? Vector4.zero
                 : new Vector4(Coach.Current.Everywhere ? 10f : Head.eyeY + Coach.Current.height, Coach.Current.length, 0f, 1f));
@@ -409,8 +452,8 @@ namespace FadeDistrict
             Hair.Draw(Orbit.Camera);
             Preview.Tick();
 
-            float removed = Clipper.ConsumeRemoved(out var where);
-            Feedback.Tick(removed, where, Clipper.Normal, Clipper.IsDown, Clipper.Settings);
+            float removed = Clipper.ConsumeRemoved(out var where, out var cells);
+            Feedback.Tick(removed, cells, where, Clipper.Normal, Clipper.IsDown, Clipper.Settings);
         }
 
         void UpdateBrushVisuals()
@@ -418,11 +461,12 @@ namespace FadeDistrict
             bool show = Controls.ShowCursor || ForceCursor;
             var s = Clipper.Settings;
             Vector3 p = Clipper.Position, n = Clipper.Normal, a = Clipper.Across, l = Clipper.Along;
-            Shader.SetGlobalVector("_FDBrushPos", new Vector4(p.x, p.y, p.z, show ? 1 : 0));
+            Shader.SetGlobalVector("_FDBrushPos", new Vector4(p.x, p.y, p.z, show && !Brushing ? 1 : 0));
             Shader.SetGlobalVector("_FDBrushNormal", n);
             Shader.SetGlobalVector("_FDBrushAcross", new Vector4(a.x, a.y, a.z, s.HalfWidth));
             Shader.SetGlobalVector("_FDBrushAlong", new Vector4(l.x, l.y, l.z, s.HalfDepth));
-            if (show && !ShowLengthMap) _tools.Pose(s, p, n, l, Clipper.Rise, Clipper.IsDown);
+            if (show && Brushing) _tools.PoseBrush(BrushAt, BrushNormal);
+            else if (show && !ShowLengthMap) _tools.Pose(s, p, n, l, Clipper.Rise, Clipper.IsDown);
             else _tools.Hide();
         }
 

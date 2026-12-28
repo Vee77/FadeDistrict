@@ -13,19 +13,26 @@ namespace FadeDistrict
         public volatile bool Running, Trimmer;
         public volatile float Load;          // 0 free running, 1 ploughing through thick hair
         public volatile float Coarseness;    // 0 stubble, 1 long hair: long hair crunches lower
-        volatile int _clicks;
+        public volatile float Brush;         // 0 still, 1 a quick sweep
+        volatile int _clicks, _snaps;
 
         readonly double _rate;
         double _motor, _whine, _click = -1;
-        float _spin, _load, _grain, _trim;
+        float _spin, _load, _grain, _trim, _bristle;
+        double _comb = -1;
+        int _snapsHeard;
+        Band _grind, _bristles, _plastic;
         uint _seed = 2463534242u;
         int _clicksHeard;
         Band _body, _blade, _hair, _snap;
 
         public ToolSynth(int sampleRate) => _rate = sampleRate;
 
-        /// <summary>A lever notch or a comb snapping on.</summary>
+        /// <summary>A lever notch.</summary>
         public void Click() => _clicks++;
+
+        /// <summary>A comb guard snapping on: two plastic knocks, lower than the lever.</summary>
+        public void Snap() => _snaps++;
 
         float Noise()
         {
@@ -36,6 +43,10 @@ namespace FadeDistrict
         public void Render(float[] data, int channels)
         {
             if (_clicks != _clicksHeard) { _clicksHeard = _clicks; _click = 0; }
+            if (_snaps != _snapsHeard) { _snapsHeard = _snaps; _comb = 0; }
+            _grind.Tune(230, 1.6, _rate);
+            _bristles.Tune(3600, 0.7, _rate);
+            _plastic.Tune(1150, 4.0, _rate);
             _body.Tune(520, 2.2, _rate);
             _blade.Tune(Trimmer ? 5200 : 3100, 3.0, _rate);
             _hair.Tune(4600 - 2200 * Coarseness, 1.4, _rate);
@@ -48,7 +59,8 @@ namespace FadeDistrict
                 _load += (Load - _load) * 0.0018f;
                 _trim += ((Trimmer ? 1f : 0f) - _trim) * 0.002f;
 
-                double pitch = (1.0 - (1.0 - _spin) * 0.35) * (1.0 - 0.07 * _load);
+                float heavy = Math.Min(1f, Math.Max(0f, (_load - 0.45f) / 0.4f));      // ploughing: the motor labours
+                double pitch = (1.0 - (1.0 - _spin) * 0.35) * (1.0 - 0.07 * _load - 0.07 * heavy);
                 _motor = (_motor + (120.0 + 86.0 * _trim) * pitch / _rate) % 1.0;
                 _whine = (_whine + (1180.0 + 700.0 * _trim) * pitch / _rate) % 1.0;
                 double x = _motor * 2.0 * Math.PI;
@@ -78,7 +90,19 @@ namespace FadeDistrict
                     if (_click > 0.05) _click = -1;
                 }
 
-                float s = motor * 0.20f * _spin + crackle * 0.85f * _spin + snap * 0.9f;
+                float grind = _grind.Run(white * heavy) * (0.5f + knock);
+                _bristle += (Brush - _bristle) * 0.0012f;
+                float swish = _bristles.Run(white) * _bristle;
+                if (_comb >= 0)
+                {
+                    double second = _comb - 0.045;
+                    float env = (float)(Math.Exp(-_comb * 130.0) + (second > 0 ? Math.Exp(-second * 160.0) * 0.8 : 0.0));
+                    snap += _plastic.Run(white) * env * 1.3f;
+                    _comb += 1.0 / _rate;
+                    if (_comb > 0.11) _comb = -1;
+                }
+
+                float s = motor * 0.20f * _spin + crackle * 0.85f * _spin + grind * 0.55f * _spin + swish * 0.22f + snap * 0.9f;
                 s = (float)Math.Tanh(s);                 // never clips
                 for (int c = 0; c < channels; c++) data[i + c] = s;
             }

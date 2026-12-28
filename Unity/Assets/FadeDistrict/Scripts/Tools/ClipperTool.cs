@@ -44,7 +44,7 @@ namespace FadeDistrict
         public Vector3 Along { get; private set; }
 
         /// <summary>Cells shortened and hair removed since the last ConsumeRemoved().</summary>
-        float _removed; Vector3 _removedAt;
+        float _removed; int _cells; Vector3 _removedAt;
 
         public ClipperTool(HairField field) => _field = field;
 
@@ -115,16 +115,20 @@ namespace FadeDistrict
                 halfWidth = Settings.HalfWidth, halfDepth = Settings.HalfDepth, length = length, crisp = Settings.trimmer,
                 limited = Limited, ceiling = Ceiling, above = Mathf.Max(Above, length)
             };
-            if (_field.Apply(stamp, out var where, out var removed) > 0)
+            int cells = _field.Apply(stamp, out var where, out var removed);
+            if (cells > 0)
             {
+                _cells += cells;
                 _removed += removed;
                 _removedAt = where;
             }
         }
 
-        public float ConsumeRemoved(out Vector3 where)
+        public float ConsumeRemoved(out Vector3 where, out int cells)
         {
             where = _removedAt;
+            cells = _cells;
+            _cells = 0;
             float r = _removed;
             _removed = 0f;
             return r;

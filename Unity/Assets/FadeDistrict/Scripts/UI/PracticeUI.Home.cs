@@ -191,7 +191,9 @@ namespace FadeDistrict
         /// <summary>Three pieces on a shelf; tap the button under one to buy it or to take it off the peg.</summary>
         void StorePage()
         {
-            const float wide = 700, card = 224;
+            const float wide = 702;
+            bool row = _shelf == Gear.Kind.Clipper;      // six clippers share the shelf, three of anything else
+            float card = row ? 112 : 224, gap = row ? 6 : 15, artHeight = row ? 112 : 96;
             var page = EmptyPage(0f, 0.6f);
             _shop.texture = _app.storeArt;
             Place(page, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(wide, 376));
@@ -211,22 +213,30 @@ namespace FadeDistrict
                 if (gear.kind != _shelf) continue;
                 var item = gear;
                 var box = Panel(page);
-                Place(box, new Vector2(0, 1), new Vector2(slot * (card + 14), -100), new Vector2(card, 224));
+                Place(box, new Vector2(0, 1), new Vector2(slot * (card + gap), -98), new Vector2(card, 234));
                 var top = new Vector2(0.5f, 1);
 
-                var art = Rect("art", box);
-                Place(art, top, new Vector2(0, -14), new Vector2(card - 30, 96));
-                Draw(art, item);
-                var name = Label(box, item.name.ToUpper(), 15, Bright, TextAnchor.MiddleCenter, 1f, FontStyle.Bold);
-                Place(name.rectTransform, top, new Vector2(0, -116), new Vector2(card - 10, 20));
-                var perk = Label(box, item.perk, 10, Soft, TextAnchor.MiddleCenter, 0.4f);
-                Place(perk.rectTransform, top, new Vector2(0, -138), new Vector2(card - 10, 16));
+                if (item.kind == Gear.Kind.Clipper)
+                {
+                    var photo = Picture(box, _app.clipperArt[item.slot]);
+                    Place(photo.rectTransform, top, new Vector2(0, -6), new Vector2(artHeight * 236f / 516f, artHeight));
+                }
+                else
+                {
+                    var art = Rect("art", box);
+                    Place(art, top, new Vector2(0, -14), new Vector2(card - 30, artHeight));
+                    Draw(art, item);
+                }
+                var name = Label(box, item.name.ToUpper(), row ? 11 : 15, Bright, TextAnchor.MiddleCenter, row ? 0.4f : 1f, FontStyle.Bold);
+                Place(name.rectTransform, top, new Vector2(0, -122), new Vector2(card - 4, 18));
+                var perk = Label(box, row ? item.perk.Replace("  ·  ", "\n") : item.perk, row ? 9 : 10, Soft, TextAnchor.MiddleCenter, row ? 0f : 0.4f);
+                Place(perk.rectTransform, top, new Vector2(0, -140), new Vector2(card - 6, 26));
                 var cost = Label(box, item.price == 0 ? "" : item.Owned ? "OWNED" : $"${item.price}", 16, Cream, TextAnchor.MiddleCenter, 0.6f, FontStyle.Bold);
-                Place(cost.rectTransform, top, new Vector2(0, -158), new Vector2(card - 10, 20));
+                Place(cost.rectTransform, top, new Vector2(0, -170), new Vector2(card - 6, 20));
 
                 bool affordable = item.Owned || Profile.Cash >= item.price;
-                var (plate, label) = Framed(box, item.InUse ? "IN USE" : item.Owned ? "EQUIP" : affordable ? "BUY" : "NOT ENOUGH CASH",
-                                            top, new Vector2(0, -184), new Vector2(card - 40, 30),
+                var (plate, label) = Framed(box, item.InUse ? "IN USE" : item.Owned ? "EQUIP" : affordable ? "BUY" : "NEED CASH",
+                                            top, new Vector2(0, -196), new Vector2(row ? card - 12 : card - 40, 30),
                                             () => { if (item.Take()) { _app.ApplyGear(); StorePage(); } });
                 plate.Lit = !item.InUse && affordable;
                 label.color = plate.Lit ? Coal : item.InUse ? Theme.Good : Metal;
@@ -256,7 +266,7 @@ namespace FadeDistrict
             }
             bool clipper = gear.kind == Gear.Kind.Clipper;
             float bodyWidth = clipper ? 40 : 26;
-            float blade = clipper ? 44 * gear.width : 52;
+            float blade = clipper ? 44 : 52;
             for (int i = 0; i < 9; i++) Part(-blade / 2 + 3 + i * (blade - 6) / 8f, 42, 3, 9, chrome);
             Part(0, 35, blade, 7, chrome);
             Part(0, -6, bodyWidth + 8, 74, new Color(0.35f, 0.33f, 0.30f));       // a rim, so black gear reads on black

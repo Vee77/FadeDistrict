@@ -48,3 +48,7 @@ Added 2026-12-28 (CC0, MakeHuman system asset pack): young African, middle-aged 
 - Career page now uses the run-down shop with torn chairs; the previous one is kept as `docs/references/shop_tier2.png` (first upgrade).
 - Shop levels for upgrades: 1 torn chairs (career page, in game), 2 `shop_tier2.png`, 3 `shop_tier3.webp` (wood and leather), 4 `shop_upgraded.webp`.
 - `Art/Splash/store_shop.png`: black-leather shop with neon crown (ChatGPT, project owner, 2026-12-27). Store background, and shop level 5.
+- `docs/references/shop_tier6_gold.webp`: gold and marble shop, the final level (Own the District).
+- `docs/references/shop_tier7_crown.webp`: black, gold and purple shop with the crown statue, above the gold one (late-game prestige).
+- `Art/Splash/clipper0.png` to `clipper5.png`: cut from the owner's ChatGPT picture `docs/references/clippers_six_tiers.webp`.
+- `docs/references/barber_chairs_six.webp` (six chair tiers) and `gear_sheet.webp` (clippers, shears, razors, combs, capes, products): owner's ChatGPT art for later store shelves.

@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &422317682
+--- !u!1 &995592765
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,8 +127,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 422317684}
-  - component: {fileID: 422317683}
+  - component: {fileID: 995592767}
+  - component: {fileID: 995592766}
   m_Layer: 0
   m_Name: Fade District
   m_TagString: Untagged
@@ -136,13 +136,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &422317683
+--- !u!114 &995592766
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 422317682}
+  m_GameObject: {fileID: 995592765}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a5c1224915a856e47a06d98f9284cb6e, type: 3}
@@ -171,6 +171,13 @@ MonoBehaviour:
   titleArt: {fileID: 2800000, guid: bb3ea52628e2ffd4fa02dec4e1a4ca46, type: 3}
   careerArt: {fileID: 2800000, guid: 61cdd8bc67a61db4cb14d3de680718f6, type: 3}
   storeArt: {fileID: 2800000, guid: 3a9436c0d2b303f4493fbfbdadd3d440, type: 3}
+  clipperArt:
+  - {fileID: 2800000, guid: d6fb2e3f0f5b3104c9543bf815a89691, type: 3}
+  - {fileID: 2800000, guid: 23d5ce3c94c28714badf1126eda65be0, type: 3}
+  - {fileID: 2800000, guid: 631787d4e1fa94f48ba7d6fc7155ebf8, type: 3}
+  - {fileID: 2800000, guid: 71f21441f6babc540894c99e3d54008f, type: 3}
+  - {fileID: 2800000, guid: 69493e2b917b2224b99fa00f5151f3eb, type: 3}
+  - {fileID: 2800000, guid: 58748e6774883ad4aadec9200f8021a3, type: 3}
   skinMaterial: {fileID: 2100000, guid: 742f193b848cac14e82537b0575aed82, type: 2}
   hairMaterial: {fileID: 2100000, guid: 6a8d299428df05948a6d9b1689b8f8b3, type: 2}
   eyeMaterial: {fileID: 2100000, guid: df491d8d5c38b194199098ab0104cdc5, type: 2}
@@ -188,13 +195,13 @@ MonoBehaviour:
   BrushAt: {x: 0, y: 0, z: 0}
   BrushNormal: {x: 0, y: 0, z: 0}
   ForceCursor: 0
---- !u!4 &422317684
+--- !u!4 &995592767
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 422317682}
+  m_GameObject: {fileID: 995592765}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -207,4 +214,4 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 422317684}
+  - {fileID: 995592767}

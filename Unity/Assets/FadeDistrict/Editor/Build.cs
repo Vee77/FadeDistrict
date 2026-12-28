@@ -77,6 +77,7 @@ namespace FadeDistrict.EditorTools
             app.titleArt = Picture("title_shop.png");
             app.careerArt = Picture("career_shop.png");
             app.storeArt = Picture("store_shop.png");
+            app.clipperArt = System.Array.ConvertAll(new[] { 0, 1, 2, 3, 4, 5 }, i => Picture($"clipper{i}.png"));
             app.skinMaterial = skin; app.hairMaterial = hair; app.eyeMaterial = eye; app.browMaterial = brow;
             app.lashMaterial = lash; app.capeMaterial = cape; app.backdropMaterial = wall; app.metalMaterial = metal;
             app.clippingMaterial = clip; app.volume = profile;

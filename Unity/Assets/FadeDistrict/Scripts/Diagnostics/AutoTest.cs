@@ -389,14 +389,13 @@ namespace FadeDistrict
 
         IEnumerator Store()
         {
-            var cape = Gear.All[7];
+            var cape = System.Array.Find(Gear.All, g => g.kind == Gear.Kind.Cape && g.slot == 1);
             int cash = Profile.Cash, tip = Gear.TipBonus;
             bool bought = cape.Take();
             _app.ApplyGear();
             Check("store: buying costs cash and goes into use", bought && cape.InUse && Profile.Cash == cash - cape.price && Gear.TipBonus == tip + 1,
                   $"cash {cash} to {Profile.Cash}");
-            bool rich = Gear.All[2].price <= Profile.Cash;
-            Check("store: nothing is sold on credit", rich || !Gear.All[2].Take(), $"cash {Profile.Cash}");
+            Check("store: nothing is sold on credit", !Gear.All[5].Take(), $"cash {Profile.Cash}");
             _app.Ui.ShowStore();
             yield return Shot("40_store", 40f, 8f, 0.70f);
             _app.Ui.ShowHome(false);

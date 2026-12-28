@@ -18,9 +18,12 @@ namespace FadeDistrict
 
         public static readonly Gear[] All =
         {
-            new() { kind = Kind.Clipper, slot = 0, name = "School Issue", perk = "Came with the diploma", body = C(0x0D0C0B), accent = C(0x9E5730) },
-            new() { kind = Kind.Clipper, slot = 1, name = "Night Shift", price = 180, tip = 3, perk = "+$3 tip on every cut", body = C(0x0A0A0B), accent = C(0xA3161C) },
-            new() { kind = Kind.Clipper, slot = 2, name = "Vertex Pro", price = 349, width = 1.25f, perk = "Wider blade: 25% more per stroke", body = C(0x151310), accent = C(0xD9A93F) },
+            new() { kind = Kind.Clipper, slot = 0, name = "Starter", price = 0, width = 1.00f, tip = 0, perk = "Taped up, still buzzing", body = C(0x151312), accent = C(0x6E6A66) },
+            new() { kind = Kind.Clipper, slot = 1, name = "Shop", price = 150, width = 1.08f, tip = 2, perk = "8% wider  ·  +$2 tip", body = C(0x3A0E11), accent = C(0xA9A7A3) },
+            new() { kind = Kind.Clipper, slot = 2, name = "Pro Fade", price = 300, width = 1.15f, tip = 4, perk = "15% wider  ·  +$4 tip", body = C(0x0B0B0C), accent = C(0x2A2A2C) },
+            new() { kind = Kind.Clipper, slot = 3, name = "Elite", price = 600, width = 1.22f, tip = 6, perk = "22% wider  ·  +$6 tip", body = C(0x8A6A1F), accent = C(0xE0B44A) },
+            new() { kind = Kind.Clipper, slot = 4, name = "Signature", price = 1200, width = 1.30f, tip = 9, perk = "30% wider  ·  +$9 tip", body = C(0x101216), accent = C(0xD9A93F) },
+            new() { kind = Kind.Clipper, slot = 5, name = "Legendary", price = 5000, width = 1.38f, tip = 14, perk = "38% wider  ·  +$14 tip", body = C(0x2A2114), accent = C(0xD6AE57) },
             new() { kind = Kind.Trimmer, slot = 0, name = "School Issue", perk = "Gets the job done", body = C(0x0D0C0B), accent = C(0x9E5730) },
             new() { kind = Kind.Trimmer, slot = 1, name = "Razorline", price = 150, tip = 2, perk = "+$2 tip on every cut", body = C(0x25272A), accent = C(0xC9CBD1) },
             new() { kind = Kind.Trimmer, slot = 2, name = "Gold Edge", price = 260, tip = 4, perk = "+$4 tip on every cut", body = C(0x14110C), accent = C(0xD9A93F) },

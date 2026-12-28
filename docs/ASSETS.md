@@ -57,3 +57,9 @@ Added 2026-12-28 (CC0, MakeHuman system asset pack): young African, middle-aged 
 - `docs/references/schedule_screen.webp`: owner's ChatGPT art for the later shop schedule screen.
 - `docs/references/customers_screen.webp`: owner's ChatGPT art for the later customers screen (regulars, VIPs, requests).
 - `docs/references/customization_screen.webp`: owner's ChatGPT art for the later shop customization screen.
+- `docs/references/branding_screen.webp`: owner's ChatGPT art for the later shop branding screen.
+- `docs/references/reputation_screen.webp`: owner's ChatGPT art for the later reputation screen.
+- `docs/references/missions_screen.webp`: owner's ChatGPT art for the later missions and jobs screen.
+- `docs/references/hire_barbers_screen_2.webp`: second version of the staff hiring screen.
+- `docs/references/hire_barbers_phone.webp`: phone-style (upright) staff screens; the game itself is landscape, so this is for card style only.
+- `docs/references/employees_screen.webp`: owner's ChatGPT art for the later crew screen.

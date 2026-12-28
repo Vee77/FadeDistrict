@@ -52,3 +52,7 @@ Added 2026-12-28 (CC0, MakeHuman system asset pack): young African, middle-aged 
 - `docs/references/shop_tier7_crown.webp`: black, gold and purple shop with the crown statue, above the gold one (late-game prestige).
 - `Art/Splash/clipper0.png` to `clipper5.png`: cut from the owner's ChatGPT picture `docs/references/clippers_six_tiers.webp`.
 - `docs/references/barber_chairs_six.webp` (six chair tiers) and `gear_sheet.webp` (clippers, shears, razors, combs, capes, products): owner's ChatGPT art for later store shelves.
+- `Art/Splash/cape0-13`, `cloth0-13`, `station0-10`: cut from the owner's ChatGPT cape and station pictures in `docs/references`.
+- `docs/references/supplies_catalog.webp` and `hire_barbers_screen.webp`: owner's ChatGPT art for supplies and the later staff screen (touch buttons in place of A/B).
+- `docs/references/schedule_screen.webp`: owner's ChatGPT art for the later shop schedule screen.
+- `docs/references/customers_screen.webp`: owner's ChatGPT art for the later customers screen (regulars, VIPs, requests).

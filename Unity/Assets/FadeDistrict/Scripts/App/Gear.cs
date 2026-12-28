@@ -8,7 +8,7 @@ namespace FadeDistrict
     /// </summary>
     public class Gear
     {
-        public enum Kind { Clipper, Trimmer, Cape }
+        public enum Kind { Clipper, Trimmer, Cape, Station }
 
         public Kind kind;
         public int slot, price, tip;
@@ -27,9 +27,32 @@ namespace FadeDistrict
             new() { kind = Kind.Trimmer, slot = 0, name = "School Issue", perk = "Gets the job done", body = C(0x0D0C0B), accent = C(0x9E5730) },
             new() { kind = Kind.Trimmer, slot = 1, name = "Razorline", price = 150, tip = 2, perk = "+$2 tip on every cut", body = C(0x25272A), accent = C(0xC9CBD1) },
             new() { kind = Kind.Trimmer, slot = 2, name = "Gold Edge", price = 260, tip = 4, perk = "+$4 tip on every cut", body = C(0x14110C), accent = C(0xD9A93F) },
-            new() { kind = Kind.Cape, slot = 0, name = "Shop Black", perk = "Lou's old spare", body = C(0x161413) },
-            new() { kind = Kind.Cape, slot = 1, name = "Oxblood", price = 60, tip = 1, perk = "+$1 tip on every cut", body = C(0x4A0F12) },
-            new() { kind = Kind.Cape, slot = 2, name = "District Cream", price = 120, tip = 2, perk = "+$2 tip on every cut", body = C(0xB9AE96) }
+            new() { kind = Kind.Cape, slot = 0, name = "Classic Crown", price = 0, tip = 0, perk = "Lou's old spare" },
+            new() { kind = Kind.Cape, slot = 1, name = "Pinstripe Pro", price = 60, tip = 1, perk = "+$1 tip" },
+            new() { kind = Kind.Cape, slot = 2, name = "Barber Red", price = 90, tip = 1, perk = "+$1 tip" },
+            new() { kind = Kind.Cape, slot = 3, name = "Camo Cuts", price = 150, tip = 2, perk = "+$2 tip" },
+            new() { kind = Kind.Cape, slot = 4, name = "Bandana", price = 180, tip = 2, perk = "+$2 tip" },
+            new() { kind = Kind.Cape, slot = 5, name = "Checkered", price = 210, tip = 3, perk = "+$3 tip" },
+            new() { kind = Kind.Cape, slot = 6, name = "Elephant Print", price = 240, tip = 3, perk = "+$3 tip" },
+            new() { kind = Kind.Cape, slot = 7, name = "Serape", price = 300, tip = 4, perk = "+$4 tip" },
+            new() { kind = Kind.Cape, slot = 8, name = "Lowrider", price = 350, tip = 4, perk = "+$4 tip" },
+            new() { kind = Kind.Cape, slot = 9, name = "Roses & Skulls", price = 400, tip = 5, perk = "+$5 tip" },
+            new() { kind = Kind.Cape, slot = 10, name = "Graffiti", price = 450, tip = 5, perk = "+$5 tip" },
+            new() { kind = Kind.Cape, slot = 11, name = "Aztec", price = 700, tip = 7, perk = "+$7 tip" },
+            new() { kind = Kind.Cape, slot = 12, name = "Royal Gold", price = 900, tip = 8, perk = "+$8 tip" },
+            new() { kind = Kind.Cape, slot = 13, name = "Diamond Luxe", price = 1800, tip = 12, perk = "+$12 tip" },
+            new() { kind = Kind.Station, slot = 1, name = "Shop Essential", price = 250, tip = 2, perk = "+$2 tip" },
+            new() { kind = Kind.Station, slot = 2, name = "Classic Barber", price = 500, tip = 4, perk = "+$4 tip" },
+            new() { kind = Kind.Station, slot = 3, name = "Modern Line", price = 1000, tip = 6, perk = "+$6 tip" },
+            new() { kind = Kind.Station, slot = 4, name = "Industrial Pro", price = 1500, tip = 8, perk = "+$8 tip" },
+            new() { kind = Kind.Station, slot = 5, name = "Lux Studio", price = 2500, tip = 11, perk = "+$11 tip" },
+            new() { kind = Kind.Station, slot = 6, name = "Lowrider Custom", price = 3000, tip = 12, perk = "+$12 tip" },
+            new() { kind = Kind.Station, slot = 7, name = "Street Art", price = 3500, tip = 13, perk = "+$13 tip" },
+            new() { kind = Kind.Station, slot = 8, name = "Aztec Heritage", price = 4000, tip = 15, perk = "+$15 tip" },
+            new() { kind = Kind.Station, slot = 9, name = "Royal Suite", price = 5000, tip = 18, perk = "+$18 tip" },
+            new() { kind = Kind.Station, slot = 10, name = "Blackout Elite", price = 7500, tip = 24, perk = "+$24 tip" },
+            new() { kind = Kind.Station, slot = 11, name = "Emperor Custom", price = 10000, tip = 30, perk = "+$30 tip" },
+            new() { kind = Kind.Station, slot = 0, name = "Lou's Spare", perk = "A mirror and a shelf" }      // what he starts at
         };
 
         static Color C(int v) => new(((v >> 16) & 255) / 255f, ((v >> 8) & 255) / 255f, (v & 255) / 255f, 1f);
@@ -45,7 +68,7 @@ namespace FadeDistrict
             return null;
         }
 
-        public static int TipBonus => Using(Kind.Clipper).tip + Using(Kind.Trimmer).tip + Using(Kind.Cape).tip;
+        public static int TipBonus => Using(Kind.Clipper).tip + Using(Kind.Trimmer).tip + Using(Kind.Cape).tip + Using(Kind.Station).tip;
 
         /// <summary>Buys it if he can afford it, and puts it straight to work.</summary>
         public bool Take()

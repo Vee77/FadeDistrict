@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &995592765
+--- !u!1 &1954495662
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,8 +127,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 995592767}
-  - component: {fileID: 995592766}
+  - component: {fileID: 1954495664}
+  - component: {fileID: 1954495663}
   m_Layer: 0
   m_Name: Fade District
   m_TagString: Untagged
@@ -136,13 +136,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &995592766
+--- !u!114 &1954495663
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 995592765}
+  m_GameObject: {fileID: 1954495662}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a5c1224915a856e47a06d98f9284cb6e, type: 3}
@@ -178,6 +178,48 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 71f21441f6babc540894c99e3d54008f, type: 3}
   - {fileID: 2800000, guid: 69493e2b917b2224b99fa00f5151f3eb, type: 3}
   - {fileID: 2800000, guid: 58748e6774883ad4aadec9200f8021a3, type: 3}
+  capeArt:
+  - {fileID: 2800000, guid: 819457d4e24e58b40964341e238507ad, type: 3}
+  - {fileID: 2800000, guid: 764266eca9a28c249b9fa20b44a363f2, type: 3}
+  - {fileID: 2800000, guid: 8f16251a835722347a739dba0b7071a0, type: 3}
+  - {fileID: 2800000, guid: 18995bdc83257f944989fd29cfd5f32f, type: 3}
+  - {fileID: 2800000, guid: 85f7ec862be29c446836355901f5134a, type: 3}
+  - {fileID: 2800000, guid: 1ae58fede5ce7e34fa4edab8e84f6027, type: 3}
+  - {fileID: 2800000, guid: d9a24a1a98909314b96c46cb840d8df5, type: 3}
+  - {fileID: 2800000, guid: b890f1604456dba40bb8abab48b730e3, type: 3}
+  - {fileID: 2800000, guid: f94bb1d7c436683469055c02e5e352be, type: 3}
+  - {fileID: 2800000, guid: 7e3749d38acbeb244834479650edd22a, type: 3}
+  - {fileID: 2800000, guid: 8bfdbc9be513d3341ba4516bec3367fb, type: 3}
+  - {fileID: 2800000, guid: a92b186eae6a8ff4ba3e261ebee51d3b, type: 3}
+  - {fileID: 2800000, guid: 083a8a7aaf190b14c9f86cafdfb2a19b, type: 3}
+  - {fileID: 2800000, guid: 0f9f9d241531bc443969fd04e67d449a, type: 3}
+  capeCloth:
+  - {fileID: 2800000, guid: f0c8b34efa32e8a4987efda9bdd766be, type: 3}
+  - {fileID: 2800000, guid: c9b08dd05a3e2724fae95667523d759e, type: 3}
+  - {fileID: 2800000, guid: 58d68e75c1f11fd439c25a7629b53a73, type: 3}
+  - {fileID: 2800000, guid: 7778fea5449c73e41aa053ec81663037, type: 3}
+  - {fileID: 2800000, guid: 2c5f068f5aeafe642bbd4298abcd4f6f, type: 3}
+  - {fileID: 2800000, guid: 260f3654770cc8d40b29910514abf4cf, type: 3}
+  - {fileID: 2800000, guid: 91fe0e66c4f1ed049b1331f5e8ec6ed7, type: 3}
+  - {fileID: 2800000, guid: 7a4d11943aa777c40814656450ed64b6, type: 3}
+  - {fileID: 2800000, guid: 243b507229b2cd244bb32d07da435642, type: 3}
+  - {fileID: 2800000, guid: f4e56a2c067b6e646a94901fdfce73b9, type: 3}
+  - {fileID: 2800000, guid: de5ef95f5750dd848ba888e104d81d77, type: 3}
+  - {fileID: 2800000, guid: 28b53f53b6490bf4db625fea7d8484a1, type: 3}
+  - {fileID: 2800000, guid: 1e5086a4a76f2ec45b052aa83d66d322, type: 3}
+  - {fileID: 2800000, guid: d3483c0954c6e8a488508d255232a7af, type: 3}
+  stationArt:
+  - {fileID: 2800000, guid: a66a531c94254314b90d27479c4d6f5a, type: 3}
+  - {fileID: 2800000, guid: fd0a3e9b26e8af941bc92abf2781c66b, type: 3}
+  - {fileID: 2800000, guid: 57c32c64a7954ec4cb57b99e09e31fdb, type: 3}
+  - {fileID: 2800000, guid: f90b4d812a00267409e305bc77043809, type: 3}
+  - {fileID: 2800000, guid: c56fddbbc8c166641aab241d65f8cdf3, type: 3}
+  - {fileID: 2800000, guid: c756598ce23a833459ba970fe9f2fc5f, type: 3}
+  - {fileID: 2800000, guid: b03d19781a4f43941be0ca5d4fc2e87b, type: 3}
+  - {fileID: 2800000, guid: f5cba5fbebdb88045bd22692151e419f, type: 3}
+  - {fileID: 2800000, guid: 137d7ded5ebb10047812a62ba557c4d8, type: 3}
+  - {fileID: 2800000, guid: 362a540e2455b6a43ba79e60d5447b32, type: 3}
+  - {fileID: 2800000, guid: 2b0c3ed4415cb234eacfdc513f0f9898, type: 3}
   skinMaterial: {fileID: 2100000, guid: 742f193b848cac14e82537b0575aed82, type: 2}
   hairMaterial: {fileID: 2100000, guid: 6a8d299428df05948a6d9b1689b8f8b3, type: 2}
   eyeMaterial: {fileID: 2100000, guid: df491d8d5c38b194199098ab0104cdc5, type: 2}
@@ -195,13 +237,13 @@ MonoBehaviour:
   BrushAt: {x: 0, y: 0, z: 0}
   BrushNormal: {x: 0, y: 0, z: 0}
   ForceCursor: 0
---- !u!4 &995592767
+--- !u!4 &1954495664
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 995592765}
+  m_GameObject: {fileID: 1954495662}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -214,4 +256,4 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 995592767}
+  - {fileID: 1954495664}

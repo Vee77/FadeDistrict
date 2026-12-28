@@ -164,6 +164,14 @@ namespace FadeDistrict
                 Place(line.rectTransform, new Vector2(0, 1), new Vector2(16, -42 - i * 28), new Vector2(240, 24));
             }
 
+            var mine = Gear.Using(Gear.Kind.Station);
+            if (mine.slot > 0)
+            {
+                var photo = Picture(card, _app.stationArt[mine.slot - 1]);
+                photo.raycastTarget = false;
+                Place(photo.rectTransform, new Vector2(1, 1), new Vector2(-10, -8), new Vector2(50, 62));
+            }
+
             bool can = Profile.Cash >= Profile.LoanPayment && Profile.Debt > 0;
             Choice(260, $"PAY ${Profile.LoanPayment} ON THE LOAN", "", () => { Profile.PayLoan(); CareerPage(); }, !can, 36, goalsX, wide - goalsX);
             Choice(302, "EQUIPMENT STORE", "", StorePage, false, 36, goalsX, wide - goalsX);
@@ -181,6 +189,12 @@ namespace FadeDistrict
         }
 
         Gear.Kind _shelf = Gear.Kind.Clipper;
+
+        public void ShowShelf(Gear.Kind kind)
+        {
+            _shelf = kind;
+            ShowStore();
+        }
 
         public void ShowStore()
         {
@@ -200,14 +214,17 @@ namespace FadeDistrict
             Heading(page, "EQUIPMENT STORE", 24, Bright, new Vector2(0.5f, 1), 0, 28);
             Heading(page, $"CASH  ${Profile.Cash:N0}     TIP BONUS  +${Gear.TipBonus}", 11, Cream, new Vector2(0.5f, 1), -30, 16);
 
-            string[] tabs = { "CLIPPERS", "TRIMMERS", "CAPES" };
+            string[] tabs = { "CLIPPERS", "TRIMMERS", "CAPES", "STATIONS" };
             for (int i = 0; i < tabs.Length; i++)
             {
                 var kind = (Gear.Kind)i;
-                Choice(56, tabs[i], "", () => { _shelf = kind; StorePage(); }, false, 34, 110 + i * 164, 152, _shelf == kind);
+                Choice(56, tabs[i], "", () => { _shelf = kind; StorePage(); }, false, 34, 33 + i * 162, 150, _shelf == kind);
             }
 
+            if (_shelf == Gear.Kind.Cape) Grid(_app.capeArt, 0, 7, 96, 116);
+            else if (_shelf == Gear.Kind.Station) Grid(_app.stationArt, 1, 6, 112, 116);
             int slot = 0;
+            if (_shelf == Gear.Kind.Clipper || _shelf == Gear.Kind.Trimmer)
             foreach (var gear in Gear.All)
             {
                 if (gear.kind != _shelf) continue;
@@ -246,6 +263,35 @@ namespace FadeDistrict
             Choice(340, "BACK", "", HomePage, false, 32, 0, 100);
         }
 
+        /// <summary>Two rows of small cards, for the long shelves. The button carries the price.</summary>
+        void Grid(Texture2D[] pictures, int first, int across, float card, float height)
+        {
+            var top = new Vector2(0.5f, 1);
+            foreach (var gear in Gear.All)
+            {
+                if (gear.kind != _shelf || gear.slot < first) continue;
+                var item = gear;
+                int at = item.slot - first;
+                float left = (702 - across * (card + 4) + 4) / 2f;
+                var box = Panel(_page);
+                Place(box, new Vector2(0, 1), new Vector2(left + at % across * (card + 4), -96 - at / across * (height + 4)), new Vector2(card, height));
+                var photo = Picture(box, pictures[at]);
+                photo.raycastTarget = false;
+                var shape = pictures[at];
+                Place(photo.rectTransform, top, new Vector2(0, -4), new Vector2(62f * shape.width / shape.height, 62));
+                var name = Label(box, item.name.ToUpper(), 8, Bright, TextAnchor.MiddleCenter, 0f, FontStyle.Bold);
+                Place(name.rectTransform, top, new Vector2(0, -67), new Vector2(card, 10));
+                var perk = Label(box, item.perk, 8, Soft, TextAnchor.MiddleCenter);
+                Place(perk.rectTransform, top, new Vector2(0, -77), new Vector2(card, 10));
+                bool affordable = item.Owned || Profile.Cash >= item.price;
+                var (plate, label) = Framed(box, item.InUse ? "IN USE" : item.Owned ? "EQUIP" : $"${item.price:N0}",
+                                            top, new Vector2(0, -90), new Vector2(card - 12, 22),
+                                            () => { if (item.Take()) { _app.ApplyGear(); StorePage(); } });
+                plate.Lit = !item.InUse && affordable;
+                label.color = plate.Lit ? Coal : item.InUse ? Theme.Good : Metal;
+            }
+        }
+
         /// <summary>A flat drawing of the piece in its own colours.</summary>
         void Draw(RectTransform area, Gear gear)
         {
@@ -258,12 +304,6 @@ namespace FadeDistrict
                 return r;
             }
             var chrome = new Color(0.72f, 0.73f, 0.76f);
-            if (gear.kind == Gear.Kind.Cape)
-            {
-                Part(0, 36, 34, 12, chrome);
-                for (int i = 0; i < 6; i++) Part(0, 22 - i * 12, 50 + i * 17, 13, gear.body * (i % 2 == 0 ? 1f : 0.86f) + new Color(0, 0, 0, 1));
-                return;
-            }
             bool clipper = gear.kind == Gear.Kind.Clipper;
             float bodyWidth = clipper ? 40 : 26;
             float blade = clipper ? 44 : 52;

@@ -78,6 +78,9 @@ namespace FadeDistrict.EditorTools
             app.careerArt = Picture("career_shop.png");
             app.storeArt = Picture("store_shop.png");
             app.clipperArt = System.Array.ConvertAll(new[] { 0, 1, 2, 3, 4, 5 }, i => Picture($"clipper{i}.png"));
+            app.capeArt = Numbered("cape", 14, false);
+            app.capeCloth = Numbered("cloth", 14, true);
+            app.stationArt = Numbered("station", 11, false);
             app.skinMaterial = skin; app.hairMaterial = hair; app.eyeMaterial = eye; app.browMaterial = brow;
             app.lashMaterial = lash; app.capeMaterial = cape; app.backdropMaterial = wall; app.metalMaterial = metal;
             app.clippingMaterial = clip; app.volume = profile;
@@ -105,14 +108,28 @@ namespace FadeDistrict.EditorTools
         public static void BuildCheck()
         {
             Setup();
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            UnityEditor.Build.Reporting.BuildReport report;
+            Sound(false);       // the test copy has no sound at all, so nobody has to hear a test run
+            try
             {
-                scenes = new[] { ScenePath },
-                locationPathName = "../Builds/Check/FadeDistrict.exe",
-                target = BuildTarget.StandaloneWindows64
-            });
+                report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] { ScenePath },
+                    locationPathName = "../Builds/Check/FadeDistrict.exe",
+                    target = BuildTarget.StandaloneWindows64
+                });
+            }
+            finally { Sound(true); }
             Debug.Log($"FDBUILD {report.summary.result} errors={report.summary.totalErrors}");
             if (report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+
+        static void Sound(bool on)
+        {
+            var settings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/AudioManager.asset")[0]);
+            settings.FindProperty("m_DisableAudio").boolValue = !on;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
         }
 
         /// <summary>Writes the Xcode project. A Mac compiles it; signing happens later on the PC.</summary>
@@ -155,6 +172,21 @@ namespace FadeDistrict.EditorTools
             imp.textureCompression = TextureImporterCompression.CompressedHQ;
             imp.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        static Texture2D[] Numbered(string name, int count, bool repeats)
+        {
+            var all = new Texture2D[count];
+            for (int i = 0; i < count; i++)
+            {
+                all[i] = Picture($"{name}{i}.png");
+                if (!repeats) continue;
+                var imp = (TextureImporter)AssetImporter.GetAtPath($"{Root}/Art/Splash/{name}{i}.png");
+                imp.wrapMode = TextureWrapMode.Mirror;          // mirrored, so the joins do not show
+                imp.mipmapEnabled = true;
+                imp.SaveAndReimport();
+            }
+            return all;
         }
 
         /// <summary>Soft warm concrete with a pool of light behind the chair.</summary>

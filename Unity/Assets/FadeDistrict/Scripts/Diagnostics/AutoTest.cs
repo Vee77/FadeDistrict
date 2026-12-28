@@ -398,6 +398,16 @@ namespace FadeDistrict
             Check("store: nothing is sold on credit", !Gear.All[5].Take(), $"cash {Profile.Cash}");
             _app.Ui.ShowStore();
             yield return Shot("40_store", 40f, 8f, 0.70f);
+            _app.Ui.ShowShelf(Gear.Kind.Cape);
+            yield return Shot("41_capes", 40f, 8f, 0.70f);
+            _app.Ui.ShowShelf(Gear.Kind.Station);
+            yield return Shot("42_stations", 40f, 8f, 0.70f);
+            _app.Ui.ShowHome(false);
+            var serape = System.Array.Find(Gear.All, g => g.kind == Gear.Kind.Cape && g.slot == 7);
+            Profile.Set("own." + serape.kind + serape.slot, 1);
+            serape.Take();
+            _app.ApplyGear();
+            yield return Shot("43_serape_on", 30f, 8f, 0.95f);
             _app.Ui.ShowHome(false);
         }
 

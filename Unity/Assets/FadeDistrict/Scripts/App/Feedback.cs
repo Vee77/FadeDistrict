@@ -20,7 +20,7 @@ namespace FadeDistrict
         public void Init(Clippings clippings)
         {
             _clippings = clippings;
-            int rate = AudioSettings.outputSampleRate;
+            int rate = Mathf.Max(8000, AudioSettings.outputSampleRate);     // the silent test copy reports none
             _synth = new ToolSynth(rate);
             _source = gameObject.AddComponent<AudioSource>();
             _source.playOnAwake = false;

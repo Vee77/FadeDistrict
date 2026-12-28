@@ -11,7 +11,7 @@ namespace FadeDistrict
         public TextAsset[] heads;
         public Texture2D[] skins, eyes;
         public Texture2D missionArt, missionSides, titleArt, careerArt, storeArt;
-        public Texture2D[] clipperArt;
+        public Texture2D[] clipperArt, capeArt, capeCloth, stationArt;
         /// <summary>Kept across the scene reload that seats the next man.</summary>
         public static int CustomerIndex;
         public Customer Customer => Customer.All[CustomerIndex];
@@ -350,7 +350,8 @@ namespace FadeDistrict
             _tools?.Destroy();
             _tools = new ToolModels(metalMaterial);
             Clipper.Settings.wide = Gear.Using(Gear.Kind.Clipper).width;
-            capeMaterial.color = Gear.Using(Gear.Kind.Cape).body;
+            capeMaterial.SetTexture("_BaseMap", capeCloth[Gear.Using(Gear.Kind.Cape).slot]);
+            capeMaterial.color = new Color(0.82f, 0.80f, 0.78f);      // the cloth brings its own colour
         }
 
         /// <summary>A barber's cape from the neck down, which also hides where the bust ends.</summary>
@@ -384,6 +385,9 @@ namespace FadeDistrict
                 int i = r * (sides + 1) + s;
                 verts[i] = new Vector3(c.x + Mathf.Sin(a) * rings[r].y * fold, neckY + rings[r].x,
                                        c.z + rings[r].w - Mathf.Cos(a) * rings[r].z * fold);
+                // the print is measured down the cloth, not by height, so it does not stretch over the shoulders
+                float down = r == 0 ? 0f : -uvs[i - (sides + 1)].y * 0.22f + Vector3.Distance(verts[i], verts[i - (sides + 1)]);
+                uvs[i] = new Vector2(s / (float)sides * 8f, -down / 0.22f);
                 if (r == 0 || s == 0) continue;
                 int p = i - (sides + 1);
                 tris.AddRange(new[] { p - 1, p, i, p - 1, i, i - 1 });

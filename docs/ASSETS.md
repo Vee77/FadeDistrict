@@ -40,3 +40,5 @@ Added 2026-12-28 (CC0, MakeHuman system asset pack): young African, middle-aged 
 Added 2026-12-28 (CC0, MakeHuman system asset pack): young African, middle-aged Caucasian, young Asian and old Caucasian male skins; light brown, deep blue and grey eyes.
 Avoid real clipper brand names and designs without permission.
 Added 2026-12-28 (CC0, MakeHuman system asset pack): young African, middle-aged Caucasian, young Asian and old Caucasian male skins; light brown, deep blue and grey eyes.
+
+- `Art/Splash/mission_complete.png`: mission-completed picture generated with ChatGPT by the project owner (2026-12-27). The reward row and button painted in it are covered by the real interface.

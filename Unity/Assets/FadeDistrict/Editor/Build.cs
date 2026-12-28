@@ -72,6 +72,8 @@ namespace FadeDistrict.EditorTools
             app.heads = System.Array.ConvertAll(ids, id => AssetDatabase.LoadAssetAtPath<TextAsset>(Root + "/Art/Head/head" + id + ".bytes"));
             app.skins = System.Array.ConvertAll(ids, id => Texture("skin" + id + ".png", true));
             app.eyes = System.Array.ConvertAll(ids, id => Texture("eye" + id + ".png", true));
+            app.missionArt = Picture("mission_complete.png");
+            app.missionSides = Picture("mission_sides.png");
             app.skinMaterial = skin; app.hairMaterial = hair; app.eyeMaterial = eye; app.browMaterial = brow;
             app.lashMaterial = lash; app.capeMaterial = cape; app.backdropMaterial = wall; app.metalMaterial = metal;
             app.clippingMaterial = clip; app.volume = profile;
@@ -133,6 +135,20 @@ namespace FadeDistrict.EditorTools
             imp.alphaIsTransparency = alpha;
             imp.maxTextureSize = 2048;
             imp.anisoLevel = 4;
+            imp.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        /// <summary>Flat screen art: kept at its own shape, no smaller copies.</summary>
+        static Texture2D Picture(string file)
+        {
+            var path = $"{Root}/Art/Splash/{file}";
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            imp.npotScale = TextureImporterNPOTScale.None;
+            imp.mipmapEnabled = false;
+            imp.wrapMode = TextureWrapMode.Clamp;
+            imp.maxTextureSize = 2048;
+            imp.textureCompression = TextureImporterCompression.CompressedHQ;
             imp.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }

@@ -86,6 +86,7 @@ namespace FadeDistrict
             _app.ShowLengthMap = false;
             yield return Targets();
             yield return Sweeping();
+            yield return Splash();
             yield return Tools();
             yield return Eyes();
 
@@ -362,6 +363,18 @@ namespace FadeDistrict
         }
 
         /// <summary>Pictures of the tools on the head, and a recording of what they sound like.</summary>
+        IEnumerator Splash()
+        {
+            _app.SelectTarget(1, false);
+            _app.Score();
+            _app.Ui.ShowSplash(_app.Report);
+            yield return new WaitForSeconds(0.6f);
+            Check("splash: mission completed comes up", _app.Ui.SplashOpen, $"score {_app.Report.overall}");
+            yield return Shot("38_mission_complete", 90f, 4f, 0.70f);
+            _app.Ui.CloseSplash();
+            _app.SelectTarget(-1, false);
+        }
+
         /// <summary>Cut hair lands on the cape and face, the brush takes it away, and it never changes the haircut.</summary>
         IEnumerator Sweeping()
         {

@@ -7,6 +7,24 @@ namespace FadeDistrict
     // The Station look is drawn from lines and flat polygons, so it stays sharp at any screen size.
 
     /// <summary>A line icon, drawn on a 24 x 24 grid with y pointing down.</summary>
+    public class FilledStar : MaskableGraphic
+    {
+        protected override void OnPopulateMesh(VertexHelper vh)
+        {
+            vh.Clear();
+            var r = rectTransform.rect;
+            float radius = Mathf.Min(r.width, r.height) * 0.5f;
+            Vector2 c = r.center;
+            vh.AddVert(c, color, Vector2.zero);
+            for (int i = 0; i < 10; i++)
+            {
+                float a = Mathf.PI / 2f + i * Mathf.PI / 5f, d = i % 2 == 0 ? radius : radius * 0.45f;
+                vh.AddVert(c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * d, color, Vector2.zero);
+            }
+            for (int i = 0; i < 10; i++) vh.AddTriangle(0, 1 + i, 1 + (i + 1) % 10);
+        }
+    }
+
     public class Strokes : MaskableGraphic
     {
         /// <summary>A neck brush: handle, collar and a fan of bristles.</summary>

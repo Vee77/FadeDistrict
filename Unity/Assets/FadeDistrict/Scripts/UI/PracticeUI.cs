@@ -81,6 +81,7 @@ namespace FadeDistrict
             _stats.gameObject.SetActive(false);
 
             LayoutSides();
+            BuildSplash(canvasGo.transform);
             BuildHome(canvasGo.transform);
         }
 
@@ -530,6 +531,7 @@ namespace FadeDistrict
             if (Screen.safeArea != _area) ApplySafeArea();      // turned to the other landscape, notch on the other side
             Refresh();
             RefreshCoach();
+            RunSplash();
             float ms = Time.unscaledDeltaTime * 1000f;
             _sum += ms;
             _frames++;

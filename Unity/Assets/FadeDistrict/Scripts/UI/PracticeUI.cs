@@ -107,7 +107,7 @@ namespace FadeDistrict
             Place(_coach, top, new Vector2(0, -6), new Vector2(330, 48));
             _coachTitle = Label(_coach, "", 17, Cream, TextAnchor.MiddleCenter, 0.6f, FontStyle.Bold);
             Place(_coachTitle.rectTransform, top, new Vector2(0, -4), new Vector2(250, 22));
-            _coachHint = Label(_coach, "", 10, Soft, TextAnchor.MiddleCenter, 0.6f);
+            _coachHint = Label(_coach, "", FadeApp.Demo ? 8 : 10, Soft, TextAnchor.MiddleCenter, FadeApp.Demo ? 0.3f : 0.6f);     // wider font in the browser
             Place(_coachHint.rectTransform, top, new Vector2(0, -26), new Vector2(250, 14));
             var track = Block(_coach, Rule);
             Place(track, new Vector2(0, 0), Vector2.zero, new Vector2(330, 4));
@@ -320,7 +320,7 @@ namespace FadeDistrict
             Action(1, "GUIDES", () => _app.ToggleGuides(), () => _app.ShowGuides);
             Action(2, "TURN", () => _app.Controls.RotateOnly = !_app.Controls.RotateOnly, () => _app.Controls.RotateOnly);
             Action(3, "MENU", () => ShowMenu(!_menu.gameObject.activeSelf), () => _menu.gameObject.activeSelf);
-            var finish = Framed(_actions, "✓ FINISH", new Vector2(0, 1), new Vector2(0, -116), new Vector2(84, 36), () => _app.Score());
+            var finish = Framed(_actions, FadeApp.Demo ? "FINISH" : "✓ FINISH", new Vector2(0, 1), new Vector2(0, -116), new Vector2(84, 36), () => _app.Score());
             finish.fill.Lit = true;
             finish.label.color = Coal;
             finish.label.fontSize = 12;
@@ -429,15 +429,16 @@ namespace FadeDistrict
             Framed(_results, "KEEP CUTTING", top, new Vector2(0, -268), new Vector2(160, 30), () => { _app.CloseReport(); _app.ShowMistakes = false; });
             var onward = Framed(_results, "HOME", top, new Vector2(0, -304), new Vector2(160, 30), () =>
             {
-                if (NextClientOpen || Profile.DayOver && Career.Mode == GameMode.Career) CareerOnward();
+                if (NextClientOpen || ChapterEndPending || Profile.DayOver && Career.Mode == GameMode.Career) CareerOnward();
                 else ShowHome(true);
             });
             _refresh.Add(() =>
             {
                 bool report = Profile.DayOver && Career.Mode == GameMode.Career;
-                onward.label.text = report ? "DAY REPORT" : NextClientOpen ? "NEXT CLIENT" : "HOME";
-                onward.fill.Lit = report || NextClientOpen;
-                onward.label.color = report || NextClientOpen ? Coal : Cream;
+                bool chapter = ChapterEndPending, go = report || chapter || NextClientOpen;
+                onward.label.text = report ? "DAY REPORT" : chapter ? "FINISH CHAPTER" : NextClientOpen ? "NEXT CLIENT" : "HOME";
+                onward.fill.Lit = go;
+                onward.label.color = go ? Coal : Cream;
             });
             _results.gameObject.SetActive(false);
         }
@@ -477,9 +478,12 @@ namespace FadeDistrict
         void CareerOnward()
         {
             if (Profile.DayOver) { ShowDayReport(); return; }
+            if (ChapterEndPending) { ShowChapterEnd(); return; }
             if (NextClientOpen) { _app.StartCareer(Career.Level + 1); return; }
             ShowCareer();
         }
+
+        static bool ChapterEndPending => Career.Mode == GameMode.Career && Career.ChapterEndDue;
 
         void NextTarget()
         {
@@ -631,6 +635,7 @@ namespace FadeDistrict
             t.alignment = anchor;
             t.fontStyle = style;
             t.raycastTarget = false;
+            t.alignByGeometry = FadeApp.Demo;          // the browser's font sits high otherwise
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             if (tracking > 0f) r.gameObject.AddComponent<Tracking>().spacing = tracking;

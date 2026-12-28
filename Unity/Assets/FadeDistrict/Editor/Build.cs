@@ -138,11 +138,43 @@ namespace FadeDistrict.EditorTools
             Setup();
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.iOS, "com.fadedistrict.barber");
             PlayerSettings.iOS.sdkVersion = iOSSdkVersion.DeviceSDK;
+            PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneOnly;     // designed for a phone: no iPad listing or screenshots
+            PlayerSettings.bundleVersion = "1.0";
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath },
                 locationPathName = "../Builds/iOS",
                 target = BuildTarget.iOS
+            });
+            Debug.Log($"FDBUILD {report.summary.result} errors={report.summary.totalErrors}");
+            if (report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+
+        /// <summary>The browser demo. Changes only settings the browser build reads.</summary>
+        public static void BuildWeb()
+        {
+            Setup();
+            // smaller head pictures in the browser only, to load faster and use less memory
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { Root + "/Art/Head" }))
+            {
+                var imp = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid));
+                var web = imp.GetPlatformTextureSettings("WebGL");
+                web.overridden = true;
+                web.maxTextureSize = 1024;
+                imp.SetPlatformTextureSettings(web);
+                imp.SaveAndReimport();
+            }
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.WebGL, new[] { GraphicsDeviceType.OpenGLES3 });
+            PlayerSettings.WebGL.template = "PROJECT:Fade";
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
+            PlayerSettings.WebGL.decompressionFallback = true;      // works on any host, whatever headers it sends
+            PlayerSettings.WebGL.dataCaching = true;
+            PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = "../Builds/Web",
+                target = BuildTarget.WebGL
             });
             Debug.Log($"FDBUILD {report.summary.result} errors={report.summary.totalErrors}");
             if (report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);

@@ -31,6 +31,21 @@ namespace FadeDistrict
         public static int Open => Mathf.Clamp(PlayerPrefs.GetInt("fd.open", 0), 0, Levels.Length - 1);
         public static int Stars(int level) => PlayerPrefs.GetInt("fd.stars." + level, 0);
 
+        /// <summary>Every client of the chapter served well enough.</summary>
+        public static bool ChapterDone
+        {
+            get
+            {
+                for (int i = 0; i < Levels.Length; i++)
+                    if (Stars(i) < PassStars) return false;
+                return true;
+            }
+        }
+
+        /// <summary>Done, and the closing screen has not been shown yet.</summary>
+        public static bool ChapterEndDue => ChapterDone && PlayerPrefs.GetInt("fd.ch1.seen", 0) == 0;
+        public static void ChapterEndSeen() { PlayerPrefs.SetInt("fd.ch1.seen", 1); PlayerPrefs.Save(); }
+
         public static void Record(int level, int stars)
         {
             if (stars > Stars(level)) PlayerPrefs.SetInt("fd.stars." + level, stars);

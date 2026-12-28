@@ -22,7 +22,12 @@ namespace FadeDistrict
 
         readonly HairField _field;
         readonly Material _material;
-        readonly GraphicsBuffer _length, _strands;
+        readonly HairData _length;
+#if UNITY_WEBGL
+        readonly Texture2D _strands;               // four texels to a strand
+#else
+        readonly GraphicsBuffer _strands;
+#endif
         readonly Texture2D _density;
         readonly List<Chunk> _chunks = new();
 
@@ -35,20 +40,37 @@ namespace FadeDistrict
             _material = material;
             StrandCount = strandCount;
 
-            _length = new GraphicsBuffer(GraphicsBuffer.Target.Structured, HairField.Size * HairField.Size, sizeof(float));
+            _length = new HairData();
             _density = new Texture2D(HairField.Size, HairField.Size, TextureFormat.R8, true, true) { wrapMode = TextureWrapMode.Clamp };
             var bytes = new byte[HairField.Size * HairField.Size];
             for (int i = 0; i < bytes.Length; i++) bytes[i] = (byte)Mathf.RoundToInt(field.Density[i] * 255f);
             _density.SetPixelData(bytes, 0);
             _density.Apply(true, true);
 
-            Shader.SetGlobalBuffer("_FDLength", _length);
+            _length.BindGlobal("_FDLength");
             Shader.SetGlobalTexture("_FDDensity", _density);
             Shader.SetGlobalInt("_FDSize", HairField.Size);
 
             var strands = Generate(head, strandCount);
+#if UNITY_WEBGL
+            const int wide = 1024;
+            _strands = new Texture2D(wide, Mathf.CeilToInt(strands.Length * 4f / wide), TextureFormat.RGBAFloat, false, true)
+                { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var texels = new Color[_strands.width * _strands.height];
+            for (int i = 0; i < strands.Length; i++)
+            {
+                var s = strands[i];
+                texels[i * 4] = new Color(s.root.x, s.root.y, s.root.z, s.rand);
+                texels[i * 4 + 1] = new Color(s.normal.x, s.normal.y, s.normal.z, s.lockSeed);
+                texels[i * 4 + 2] = new Color(s.flow.x, s.flow.y, s.flow.z, s.u);
+                texels[i * 4 + 3] = new Color(s.clump.x, s.clump.y, s.clump.z, s.v);
+            }
+            _strands.SetPixels(texels);
+            _strands.Apply(false, true);
+#else
             _strands = new GraphicsBuffer(GraphicsBuffer.Target.Structured, strands.Length, Marshal.SizeOf<Strand>());
             _strands.SetData(strands);
+#endif
         }
 
         /// <summary>Scatters roots evenly over the hair area and groups them into patches for culling.</summary>
@@ -145,9 +167,7 @@ namespace FadeDistrict
         public void Upload()
         {
             if (_field.DirtyMin > _field.DirtyMax) return;
-            int start = _field.DirtyMin * HairField.Size;
-            int count = (_field.DirtyMax - _field.DirtyMin + 1) * HairField.Size;
-            _length.SetData(_field.Length, start, start, count);
+            _length.Set(_field.Length, _field.DirtyMin, _field.DirtyMax - _field.DirtyMin + 1);
             _field.ClearDirty();
         }
 
@@ -156,7 +176,11 @@ namespace FadeDistrict
         public int Draw(Camera camera, Material material, int layer)
         {
             int drawn = 0;
+            #if UNITY_WEBGL
+            material.SetTexture("_StrandMap", _strands);
+#else
             material.SetBuffer("_Strands", _strands);
+#endif
             Vector3 toCamera = camera.transform.position.normalized;
             foreach (var chunk in _chunks)
             {
@@ -178,7 +202,11 @@ namespace FadeDistrict
         public void Dispose()
         {
             _length?.Release();
+#if UNITY_WEBGL
+            Object.Destroy(_strands);
+#else
             _strands?.Release();
+#endif
             Object.Destroy(_density);
         }
     }

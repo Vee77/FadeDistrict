@@ -25,7 +25,8 @@ Shader "FadeDistrict/Surface"
             ZWrite [_ZWrite]
             Cull [_Cull]
             HLSLPROGRAM
-            #pragma target 4.5
+            #pragma target 3.5
+            #pragma require compute : d3d11 metal vulkan
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE

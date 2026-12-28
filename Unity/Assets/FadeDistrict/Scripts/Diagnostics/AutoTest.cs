@@ -100,6 +100,7 @@ namespace FadeDistrict
             yield return Store();
             yield return WorkDay();
             Economy();
+            yield return ChapterEnd();
             yield return Tools();
             yield return Eyes();
 
@@ -484,6 +485,22 @@ namespace FadeDistrict
             yield return Shot("44_day_report", 40f, 8f, 0.70f);
             Profile.NextDay();
             Check("day: the next one starts empty", !Profile.DayOver && Profile.Day == day + 1 && Profile.TodayMade == 0, $"day {Profile.Day}");
+            _app.Ui.ShowHome(false);
+        }
+
+        IEnumerator ChapterEnd()
+        {
+            PlayerPrefs.DeleteKey("fd.ch1.seen");
+            var had = new int[Career.Levels.Length];
+            for (int i = 0; i < had.Length; i++) { had[i] = Career.Stars(i); PlayerPrefs.SetInt("fd.stars." + i, i < had.Length - 1 ? 4 : 0); }
+            bool early = Career.ChapterDone;
+            PlayerPrefs.SetInt("fd.stars." + (had.Length - 1), 3);
+            Check("chapter: done only when every client is served", !early && Career.ChapterEndDue, "");
+            _app.Ui.ShowChapterEnd();
+            yield return Shot("45_chapter_complete", 40f, 8f, 0.70f);
+            Check("chapter: the closing screen comes up once", Career.ChapterDone && !Career.ChapterEndDue, "");
+            for (int i = 0; i < had.Length; i++) PlayerPrefs.SetInt("fd.stars." + i, had[i]);
+            PlayerPrefs.DeleteKey("fd.ch1.seen");
             _app.Ui.ShowHome(false);
         }
 

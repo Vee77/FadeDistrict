@@ -15,3 +15,5 @@ TestOutput/
 # Blender
 *.blend1
 ArtSource/out/
+.claude/
+StoreShots/

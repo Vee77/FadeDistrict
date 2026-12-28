@@ -7,11 +7,19 @@
 // Studio fill and rim lights, set from script. The key light is URP's main light.
 float4 _FDFillDir, _FDFillColor, _FDRimDir, _FDRimColor, _FDAmbientUp, _FDAmbientDown;
 float4 _FDHairColor;
+int _FDSize;
 
 // Hair length map (see ScalpMap.cs / HairField.cs)
-StructuredBuffer<float> _FDLength;
+// One number per head cell: a buffer everywhere but the browser, which reads it from a texture (HairData.cs).
+#if defined(SHADER_API_GLES3)
+    #define FD_CELLS(name) Texture2D_float name
+    #define FD_CELL(name, k) name.Load(int3((uint)(k) % (uint)_FDSize, (uint)(k) / (uint)_FDSize, 0)).r
+#else
+    #define FD_CELLS(name) StructuredBuffer<float> name
+    #define FD_CELL(name, k) name[k]
+#endif
+FD_CELLS(_FDLength);
 TEXTURE2D(_FDDensity); SAMPLER(sampler_FDDensity);
-int _FDSize;
 
 #define FD_THETA_MAX 2.6179939
 
@@ -31,8 +39,8 @@ float FDHairLength(float2 uv)
     int2 i = (int2)floor(t);
     float2 f = t - i;
     i = clamp(i, 0, _FDSize - 2);
-    float a = _FDLength[i.y * _FDSize + i.x],       b = _FDLength[i.y * _FDSize + i.x + 1];
-    float c = _FDLength[(i.y + 1) * _FDSize + i.x], d = _FDLength[(i.y + 1) * _FDSize + i.x + 1];
+    float a = FD_CELL(_FDLength, i.y * _FDSize + i.x),       b = FD_CELL(_FDLength, i.y * _FDSize + i.x + 1);
+    float c = FD_CELL(_FDLength, (i.y + 1) * _FDSize + i.x), d = FD_CELL(_FDLength, (i.y + 1) * _FDSize + i.x + 1);
     float4 w = float4((1 - f.x) * (1 - f.y), f.x * (1 - f.y), (1 - f.x) * f.y, f.x * f.y);
     float4 l = float4(a, b, c, d);
     w *= step(0.00001, l);
@@ -68,8 +76,8 @@ float FDStillToCut(float3 p, float len)
 }
 
 // Allowed range of the target haircut, for the mistake view.
-StructuredBuffer<float> _FDLow;
-StructuredBuffer<float> _FDHigh;
+FD_CELLS(_FDLow);
+FD_CELLS(_FDHigh);
 
 // Outline of the clipper blade on the head, so the player sees what will be cut.
 float4 _FDBrushPos, _FDBrushAcross, _FDBrushAlong, _FDBrushNormal;   // w: on, half width, half depth, -

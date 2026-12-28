@@ -25,7 +25,19 @@ namespace FadeDistrict
             _source = gameObject.AddComponent<AudioSource>();
             _source.playOnAwake = false;
             _source.loop = true;
+#if UNITY_WEBGL
+            // the browser cannot make sound as it goes: record one second of a running clipper and loop it
+            _synth.Running = true;
+            _synth.Load = 0.3f;
+            var run = new float[rate];
+            _synth.Render(run, 1);                    // the motor spinning up, thrown away
+            _synth.Render(run, 1);
             _source.clip = AudioClip.Create("tool", rate, 1, rate, false);
+            _source.clip.SetData(run, 0);
+            _source.volume = 0f;
+#else
+            _source.clip = AudioClip.Create("tool", rate, 1, rate, false);
+#endif
             _source.Play();
         }
 
@@ -37,6 +49,9 @@ namespace FadeDistrict
             // 'removed' is metres of hair summed over map cells; per second, so slow frames do not read as heavy cuts
             float load = Mathf.Clamp01(removed / (90f * Mathf.Clamp(Time.deltaTime, 1f / 120f, 1f / 20f)));
             _source.mute = !Sound;
+#if UNITY_WEBGL
+            _source.volume = Mathf.MoveTowards(_source.volume, running ? 0.7f + 0.3f * load : 0f, Time.unscaledDeltaTime * 8f);
+#endif
             _synth.Running = running;
             _synth.Trimmer = s.trimmer;
             _synth.Load = load;
@@ -68,7 +83,9 @@ namespace FadeDistrict
             }
         }
 
+#if !UNITY_WEBGL
         void OnAudioFilterRead(float[] data, int channels) => _synth?.Render(data, channels);
+#endif
     }
 
     static class NativeHaptics

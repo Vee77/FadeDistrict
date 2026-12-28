@@ -21,7 +21,7 @@ namespace FadeDistrict
 
         FadeApp _app;
         Material _hair;
-        GraphicsBuffer _length;
+        HairData _length;
         readonly List<Material> _materials = new();
         readonly Camera[] _cameras = new Camera[4];
         int _cardFrames;
@@ -29,7 +29,7 @@ namespace FadeDistrict
         public void Init(FadeApp app, List<(Mesh mesh, Material material)> parts)
         {
             _app = app;
-            _length = new GraphicsBuffer(GraphicsBuffer.Target.Structured, HairField.Size * HairField.Size, sizeof(float));
+            _length = new HairData();
             _hair = Copy(app.hairMaterial);
 
             foreach (var (mesh, material) in parts)
@@ -64,7 +64,7 @@ namespace FadeDistrict
         Material Copy(Material source)
         {
             var m = new Material(source);
-            m.SetBuffer("_FDLength", _length);      // this copy draws the target, not the haircut
+            _length.Bind(m, "_FDLength");      // this copy draws the target, not the haircut
             m.SetFloat("_FDShowMap", 0f);
             m.SetVector("_FDBrushPos", Vector4.zero);
             m.SetVector("_FDGuide", Vector4.zero);
@@ -106,7 +106,7 @@ namespace FadeDistrict
         {
             var job = _jobs.Peek();
             var cam = _cameras[3];
-            if (_jobFrame == 0) _length.SetData(job.lengths);
+            if (_jobFrame == 0) _length.Set(job.lengths);
             cam.targetTexture = job.into;
             cam.enabled = true;
             Aim(cam, job.yaw, 6f);
@@ -118,13 +118,13 @@ namespace FadeDistrict
             if (_jobs.Count > 0) return;
             cam.targetTexture = Large;
             cam.enabled = false;
-            if (_cardLengths != null) { _length.SetData(_cardLengths); _cardFrames = 4; }
+            if (_cardLengths != null) { _length.Set(_cardLengths); _cardFrames = 4; }
         }
 
         public void Show(TargetHaircut target)
         {
             _cardLengths = target.Exact;
-            _length.SetData(target.Exact);
+            _length.Set(target.Exact);
             _cardFrames = 4;                         // the pictures only need drawing when the target changes
         }
 

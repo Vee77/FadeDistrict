@@ -43,7 +43,7 @@ namespace FadeDistrict
         public int Slips { get; private set; }              // the screen warns when this goes up
         public int Ruined { get; private set; }             // sampled cells cut shorter than he asked for
 
-        GraphicsBuffer _low, _high;
+        HairData _low, _high;
         System.Collections.Generic.List<int[]> _columns;
         readonly System.Collections.Generic.List<(Mesh, Material)> _previewParts = new();
         float _started;
@@ -57,8 +57,8 @@ namespace FadeDistrict
             Target = index < 0 ? null : new TargetHaircut(FadeStyle.All[index], Field, Head.eyeY);
             if (Target != null)
             {
-                _low.SetData(Target.Low);
-                _high.SetData(Target.High);
+                _low.Set(Target.Low);
+                _high.Set(Target.High);
                 Preview.Show(Target);
             }
             if (freshHead) ResetHaircut();
@@ -132,6 +132,11 @@ namespace FadeDistrict
         }
 
         static bool _started_once;
+#if UNITY_WEBGL
+        public const bool Demo = true;             // the web demo: nothing on screen that cannot be used
+#else
+        public const bool Demo = false;
+#endif
         public static bool Testing => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-autotest") >= 0;
 
         void Save()
@@ -268,7 +273,11 @@ namespace FadeDistrict
 
         void Awake()
         {
+#if UNITY_WEBGL
+            Application.targetFrameRate = -1;          // the browser paces the frames itself
+#else
             Application.targetFrameRate = 60;
+#endif
             QualitySettings.vSyncCount = 0;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
 
@@ -316,10 +325,10 @@ namespace FadeDistrict
             Feedback.Init(Clippings);
             Controls = gameObject.AddComponent<InputController>();
             Controls.Init(this);
-            _low = new GraphicsBuffer(GraphicsBuffer.Target.Structured, HairField.Size * HairField.Size, sizeof(float));
-            _high = new GraphicsBuffer(GraphicsBuffer.Target.Structured, HairField.Size * HairField.Size, sizeof(float));
-            Shader.SetGlobalBuffer("_FDLow", _low);
-            Shader.SetGlobalBuffer("_FDHigh", _high);
+            _low = new HairData();
+            _high = new HairData();
+            _low.BindGlobal("_FDLow");
+            _high.BindGlobal("_FDHigh");
             Preview = gameObject.AddComponent<TargetPreview>();
             Preview.Init(this, _previewParts);
             Orbit.Camera.cullingMask = ~(1 << TargetPreview.Layer);

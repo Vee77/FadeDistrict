@@ -14,7 +14,8 @@ Shader "FadeDistrict/Skin"
             Name "Forward"
             Tags { "LightMode"="UniversalForward" }
             HLSLPROGRAM
-            #pragma target 4.5
+            #pragma target 3.5
+            #pragma require compute : d3d11 metal vulkan
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
@@ -119,9 +120,9 @@ Shader "FadeDistrict/Skin"
                 {
                     int2 cell = clamp((int2)(suv * _FDSize), 0, _FDSize - 1);
                     int k = cell.y * _FDSize + cell.x;
-                    float l = _FDLength[k];
-                    float3 mark = l > _FDHigh[k] * 1.2 + 0.0006 ? float3(0.85, 0.16, 0.05)
-                                : l < _FDLow[k] * 0.8 - 0.0006 ? float3(0.05, 0.22, 0.85) : float3(0.10, 0.45, 0.14);
+                    float l = FD_CELL(_FDLength, k);
+                    float3 mark = l > FD_CELL(_FDHigh, k) * 1.2 + 0.0006 ? float3(0.85, 0.16, 0.05)
+                                : l < FD_CELL(_FDLow, k) * 0.8 - 0.0006 ? float3(0.05, 0.22, 0.85) : float3(0.10, 0.45, 0.14);
                     result = mark * (0.35 + 0.65 * wrap);
                 }
                 else if (_FDShowMap > 0.5 && _FDShowMap < 1.5 && density > 0.05)

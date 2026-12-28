@@ -48,7 +48,7 @@ namespace FadeDistrict
 
         void Tick(int row, string what, bool done)
         {
-            _ticks[row].text = (done ? "✓  " : "○  ") + what;
+            _ticks[row].text = (done ? Done : ToDo) + what;
             _ticks[row].color = done ? Theme.Good : Soft;
         }
     }

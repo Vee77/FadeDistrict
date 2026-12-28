@@ -14,7 +14,8 @@ Shader "FadeDistrict/Hair"
             Tags { "LightMode"="UniversalForward" }
             Cull Off
             HLSLPROGRAM
-            #pragma target 4.5
+            #pragma target 3.5
+            #pragma require compute : d3d11 metal vulkan
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
@@ -30,7 +31,23 @@ Shader "FadeDistrict/Hair"
                 float3 flow; float u;
                 float3 clump; float v;
             };
+#if defined(SHADER_API_GLES3)
+            Texture2D_float _StrandMap;             // four texels to a strand
+            float4 Texel(uint i) { return _StrandMap.Load(int3(i % 1024u, i / 1024u, 0)); }
+            Strand ReadStrand(uint k)
+            {
+                float4 a = Texel(k * 4u), b = Texel(k * 4u + 1u), c = Texel(k * 4u + 2u), d = Texel(k * 4u + 3u);
+                Strand s;
+                s.root = a.xyz; s.rand = a.w;
+                s.normal = b.xyz; s.lock_ = b.w;
+                s.flow = c.xyz; s.u = c.w;
+                s.clump = d.xyz; s.v = d.w;
+                return s;
+            }
+#else
             StructuredBuffer<Strand> _Strands;
+            Strand ReadStrand(uint k) { return _Strands[k]; }
+#endif
             int _Offset;
             float _Width;
             float _FDShowMap, _FDCurl;
@@ -50,7 +67,7 @@ Shader "FadeDistrict/Hair"
 
             V vert(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
             {
-                Strand s = _Strands[_Offset + instanceId];
+                Strand s = ReadStrand(_Offset + instanceId);
                 V o = (V)0;
 
                 // each tip reads the map a millimetre or two off its root, so guard lines are not ruled lines
@@ -74,11 +91,12 @@ Shader "FadeDistrict/Hair"
 
                 uint quad = vertexId / 6, corner = vertexId % 6;
                 // corners of the two triangles of one ribbon segment
-                uint end = (corner == 2 || corner == 4 || corner == 5) ? 1 : 0;
+                // a float on purpose: the browser compiler turns a whole-number 1 here into 0, and every strand loses its length
+                float end = (corner == 2 || corner == 4 || corner == 5) ? 1.0 : 0.0;
                 float edge = (corner == 1 || corner == 3 || corner == 5) ? 1 : -1;
-                if (corner == 3) end = 0;
-                if (corner == 4) { end = 1; edge = -1; }
-                float t = (quad + end) / (float)SEGMENTS;
+                if (corner == 3) end = 0.0;
+                if (corner == 4) { end = 1.0; edge = -1; }
+                float t = ((float)quad + end) / (float)SEGMENTS;
 
                 float3 p = Curve(s.root, d0, d1, s.clump, len, t);
                 float3 ahead = Curve(s.root, d0, d1, s.clump, len, t + 0.08);

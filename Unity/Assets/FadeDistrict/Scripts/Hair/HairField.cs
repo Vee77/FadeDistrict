@@ -246,8 +246,12 @@ namespace FadeDistrict
             }
 
             _cutTile ??= CutTile;
+#if UNITY_WEBGL
+            for (int i = 0; i < tiles; i++) _cutTile(i);                                 // the browser has one thread
+#else
             if (tiles > 3) System.Threading.Tasks.Parallel.For(0, tiles, _cutTile);      // spread over the phone's cores
             else for (int i = 0; i < tiles; i++) _cutTile(i);
+#endif
 
             int count = 0;
             for (int i = 0; i < tiles; i++)

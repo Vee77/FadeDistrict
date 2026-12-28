@@ -71,3 +71,25 @@ Added 2026-12-28 (CC0, MakeHuman system asset pack): young African, middle-aged 
 - `docs/references/daily_limit_screen.webp`: owner's ChatGPT art for the daily limit screen.
 - `docs/references/chapters_screen.webp`: owner's ChatGPT art for the six-chapter screen.
 - `docs/references/shop_customization_v3.webp`: owner's ChatGPT art for shop customization (chapter 3 on).
+- `docs/references/equipment_trimmers_screen.webp`: owner's ChatGPT art for the equipment screen (later).
+- `docs/references/foil_shavers_six.webp`: owner's ChatGPT art for foil shavers (later; needs a shaver tool first).
+- `docs/references/equipment_scissors_screen.webp`: owner's ChatGPT art for scissors (later; needs a scissor tool first).
+- `docs/references/equipment_combs_screen.webp`: owner's ChatGPT art for combs (later; pairs with scissors).
+- `docs/references/equipment_dusters_screen.webp`: owner's ChatGPT art for neck dusters; the brush already exists, so these can become real store items.
+- `docs/references/equipment_spray_screen.webp`: owner's ChatGPT art for spray bottles (later; wetting hair goes with scissors).
+- `docs/references/equipment_razors_screen.webp`: owner's ChatGPT art for straight razors (later; lineup finisher).
+- `docs/references/equipment_cases_screen.webp`: owner's ChatGPT art for clipper cases (later cosmetic).
+- `docs/references/customize_stations_screen.webp`: owner's ChatGPT art for the station customize screen (later).
+- `docs/references/trophy_room_screen.webp`: owner's ChatGPT art for the trophy room (achievements, later).
+- `docs/references/equipment_guards_screen.webp`: owner's ChatGPT art for colored guards (later, look only: the game already gives guards 0-8 free).
+- `docs/references/supplies_wall.webp`: owner's ChatGPT art, the whole range of tools, products and furniture.
+- `docs/references/shop_furniture_wall.webp`: owner's ChatGPT art, chairs, stations, front desk and decor for shop ownership (chapter 3 on).
+- `docs/references/customer_requests_screen.webp`: owner's ChatGPT art for walk-in requests (random appointments).
+- `docs/references/career_achievements_screen.webp`: owner's ChatGPT art for achievements.
+- `docs/references/shop_featured_screen.webp`: owner's ChatGPT art for a featured shop page with bundles (game money).
+- `docs/references/shop_supplies_screen.webp`: owner's ChatGPT art for supplies (shop running costs, later).
+- `docs/references/vip_walkin_screen.webp`: owner's ChatGPT art for a VIP walk-in (fictional celebrity event).
+- `docs/references/shop_apparel_screen.webp`: owner's ChatGPT art for FD apparel (later cosmetics).
+- `docs/references/event_equipment_failure.webp`: owner's ChatGPT art for a random event (clipper stops).
+- `docs/references/shop_bundles_screen.webp`: owner's ChatGPT art for bundles (game money, later).
+- `docs/references/shop_decor_screen.webp`: owner's ChatGPT art for shop decor (later). Use our own jersey number, not 23.

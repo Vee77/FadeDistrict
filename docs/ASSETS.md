@@ -93,3 +93,4 @@ Added 2026-12-28 (CC0, MakeHuman system asset pack): young African, middle-aged 
 - `docs/references/event_equipment_failure.webp`: owner's ChatGPT art for a random event (clipper stops).
 - `docs/references/shop_bundles_screen.webp`: owner's ChatGPT art for bundles (game money, later).
 - `docs/references/shop_decor_screen.webp`: owner's ChatGPT art for shop decor (later). Use our own jersey number, not 23.
+- `docs/references/event_customer_complaint.webp`: owner's ChatGPT art for a complaint event (fix, discount or end).

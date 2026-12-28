@@ -19,7 +19,10 @@ $work = Join-Path $env:TEMP "fade-district-ios"
 if (Test-Path $work) { Remove-Item $work -Recurse -Force }
 New-Item -ItemType Directory -Force "$work\.github\workflows" | Out-Null
 Copy-Item "$p\ci\ios.yml" "$work\.github\workflows\ios.yml"
-tar.exe -czf "$p\Builds\ios.tar.gz" -C "$p\Builds\iOS" .
+# Windows' own tar: Git's one reads C: as a remote machine. Never send an old package if packing fails.
+if (Test-Path "$p\Builds\ios.tar.gz") { Remove-Item "$p\Builds\ios.tar.gz" }
+& "$env:SystemRoot\System32\tar.exe" -czf "$p\Builds\ios.tar.gz" -C "$p\Builds\iOS" .
+if ($LASTEXITCODE -ne 0) { "Packing failed, nothing sent."; exit 1 }
 
 $in = [IO.File]::OpenRead("$p\Builds\ios.tar.gz")
 $buffer = New-Object byte[] (90MB)

@@ -407,6 +407,7 @@ namespace FadeDistrict
                   $"debt {Profile.Debt}, cash {Profile.Cash}");
         }
 
+#if UNITY_EDITOR || UNITY_STANDALONE
         void Charging()
         {
             var clock = new System.DateTime(2027, 1, 10, 12, 0, 0, System.DateTimeKind.Utc);
@@ -460,6 +461,9 @@ namespace FadeDistrict
             Check("today: nothing is limited or locked in the game", new Monetization(new MonetizationConfig(), new MemoryStore()).CanOpenChapter(6)
                   && !new MonetizationConfig().Enforce, "");
         }
+#else
+        void Charging() { }      // the pretend shop is not in a phone build
+#endif
 
         IEnumerator WorkDay()
         {

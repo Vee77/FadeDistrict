@@ -20,7 +20,7 @@ namespace FadeDistrict
             var panel = Block(_home, Coal);
             panel.anchorMin = Vector2.zero; panel.anchorMax = new Vector2(0, 1); panel.pivot = new Vector2(0, 0.5f);
             panel.offsetMin = Vector2.zero; panel.offsetMax = new Vector2(304, 0);
-            var edge = Block(panel, Copper);
+            var edge = Block(panel, Gold);
             edge.anchorMin = new Vector2(1, 0); edge.anchorMax = Vector2.one; edge.pivot = new Vector2(1, 0.5f);
             edge.offsetMin = new Vector2(-2, 0); edge.offsetMax = Vector2.zero;
             _page = Rect("page", panel);
@@ -42,30 +42,31 @@ namespace FadeDistrict
         {
             foreach (Transform child in _page) Destroy(child.gameObject);
             var top = new Vector2(0, 1);
-            var name = Label(_page, title, 30, Cream, TextAnchor.UpperLeft, 2f, FontStyle.Bold);
+            var name = Label(_page, title, 30, Bright, TextAnchor.UpperLeft, 2f, FontStyle.Bold);
             Place(name.rectTransform, top, new Vector2(0, -6), new Vector2(262, 34));
-            var under = Label(_page, sub, 11, Copper, TextAnchor.UpperLeft, 2f);
+            var under = Label(_page, sub, 11, Gold, TextAnchor.UpperLeft, 2f);
             Place(under.rectTransform, top, new Vector2(0, -42), new Vector2(262, 14));
             return _page;
         }
 
         /// <summary>One wide button: a big word and a small line saying what it does.</summary>
-        void Choice(float y, string title, string detail, System.Action run, bool locked = false, float height = 46, float x = 0, float width = 262)
+        void Choice(float y, string title, string detail, System.Action run, bool locked = false, float height = 46, float x = 0, float width = 262, bool lit = false)
         {
             var (fill, label) = Framed(_page, "", new Vector2(0, 1), new Vector2(x, -y), new Vector2(width, height), () => { if (!locked) run(); });
             Destroy(label.gameObject);
-            var big = Label(fill.transform, title, 15, locked ? Metal : Cream, TextAnchor.UpperLeft, 1.4f, FontStyle.Bold);
-            Place(big.rectTransform, new Vector2(0, 1), new Vector2(10, detail == "" ? -(height - 20) / 2f : -5), new Vector2(width - 16, 20));
+            fill.Lit = lit;
+            var big = Label(fill.transform, title, 15, lit ? Coal : locked ? Metal : Cream, TextAnchor.UpperLeft, 1.4f, FontStyle.Bold);
+            Place(big.rectTransform, new Vector2(0, 1), new Vector2(14, detail == "" ? -(height - 20) / 2f : -8), new Vector2(width - 16, 20));
             if (detail == "") return;
-            var small = Label(fill.transform, detail, 10, locked ? Metal : Soft, TextAnchor.LowerLeft, 0.8f);
-            Place(small.rectTransform, new Vector2(0, 0), new Vector2(10, 5), new Vector2(width - 16, 14));
+            var small = Label(fill.transform, detail, 10, lit ? Coal : locked ? Metal : Soft, TextAnchor.LowerLeft, 0.8f);
+            Place(small.rectTransform, new Vector2(0, 0), new Vector2(14, 7), new Vector2(width - 16, 14));
         }
 
         void HomePage()
         {
             NewPage("FADE DISTRICT", "BARBER CO.");
             var who = _app.Customer.name;
-            Choice(64, "CONTINUE", who + " is still in the chair", () => ShowHome(false));
+            Choice(64, "CONTINUE", who + " is still in the chair", () => ShowHome(false), lit: true);
             Choice(114, "CAREER", $"Client {Career.Open + 1} of {Career.Levels.Length} is waiting", CareerPage);
             Choice(164, "PRACTICE", "Pick a cut, the barber talks you through it", PracticePage);
             Choice(214, "FREE CUT", "No rules. Cut whatever you like", () => _app.StartCut(GameMode.FreeCut, _app.CustomerIndex_, -1));
@@ -84,7 +85,7 @@ namespace FadeDistrict
                 Choice(62 + i * 38, $"{i + 1}. {Customer.All[customer].name}  ·  {FadeStyle.All[style].name}".ToUpper(), "",
                        () => _app.StartCareer(level), locked, 35, 0, 198);
                 var mark = Label(_page, locked ? "LOCKED" : stars == 0 ? "NEW" : new string('★', stars), 11,
-                                 locked ? Metal : Burnt, TextAnchor.MiddleRight);
+                                 locked ? Metal : Bright, TextAnchor.MiddleRight);
                 Place(mark.rectTransform, new Vector2(0, 1), new Vector2(198, -(62 + i * 38)), new Vector2(64, 35));
             }
             Choice(332, "BACK", "", HomePage, false, 30, 0, 90);

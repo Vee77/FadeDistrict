@@ -10,7 +10,7 @@ namespace FadeDistrict
     public partial class PracticeUI
     {
         const float ArtWidth = 1672f, ArtHeight = 941f;
-        static readonly Color Gold = new(0.86f, 0.66f, 0.30f), Ink = new(0.045f, 0.038f, 0.034f);
+        static readonly Color Ink = Theme.Black;
 
         RectTransform _splash, _art;
         CanvasGroup _splashFade;

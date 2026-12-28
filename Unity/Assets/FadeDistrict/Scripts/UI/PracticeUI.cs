@@ -13,11 +13,9 @@ namespace FadeDistrict
     /// </summary>
     public partial class PracticeUI : MonoBehaviour
     {
-        static readonly Color Coal = Hex(0x171514), Cream = Hex(0xEDE4D3), Copper = Hex(0xB0714A), Burnt = Hex(0xC4561F);
-        static readonly Color Metal = Hex(0x6E6A66), Soft = Hex(0xB9B0A2), Rule = Hex(0x35302D);
-        static readonly Color Plate = new(0.09f, 0.082f, 0.078f, 0.95f), Clear = new(0, 0, 0, 0);
-
-        static Color Hex(int v) => new(((v >> 16) & 255) / 255f, ((v >> 8) & 255) / 255f, (v & 255) / 255f, 1f);
+        static readonly Color Coal = Theme.Black, Cream = Theme.Cream, Gold = Theme.Gold, Bright = Theme.GoldLight;
+        static readonly Color Metal = Theme.Chrome, Soft = Theme.Soft, Rule = Theme.Seam;
+        static readonly Color Plate = new(0.065f, 0.055f, 0.05f, 0.95f), Clear = new(0, 0, 0, 0);
 
         FadeApp _app;
         Font _font;
@@ -26,7 +24,7 @@ namespace FadeDistrict
         AudioSource _chime;
         float _flash;
         int _advances;
-        RectTransform _safe, _tools, _refs, _actions, _menu, _rail, _lever, _large, _results, _compare, _stats;
+        RectTransform _job, _safe, _tools, _refs, _actions, _menu, _rail, _lever, _large, _results, _compare, _stats;
         RawImage[] _shots;
         ClippedPlate _toolPlate;
         CanvasGroup _leverGroup;
@@ -62,7 +60,7 @@ namespace FadeDistrict
 
             var brand = Label(_safe, "FADE DISTRICT", 19, Cream, TextAnchor.UpperLeft, 3.5f, FontStyle.Bold);
             Place(brand.rectTransform, new Vector2(0, 1), new Vector2(16, -10), new Vector2(230, 22));
-            var sub = Label(_safe, "BARBER CO.", 8, Copper, TextAnchor.UpperLeft, 3.8f);
+            var sub = Label(_safe, "BARBER CO.", 8, Gold, TextAnchor.UpperLeft, 3.8f);
             Place(sub.rectTransform, new Vector2(0, 1), new Vector2(16, -35), new Vector2(160, 10));
 
             BuildJob();
@@ -88,12 +86,12 @@ namespace FadeDistrict
         /// <summary>What the customer asked for. Tapping it brings in the next one.</summary>
         void BuildJob()
         {
-            var job = Block(_safe, Clear);
+            var job = _job = Block(_safe, Clear);
             Place(job, new Vector2(1, 1), new Vector2(-16, -8), new Vector2(250, 56));
             Tap(job, NextTarget);
             var chair = Label(job, "CHAIR 1  ·  " + _app.Customer.name.ToUpper(), 11, Cream, TextAnchor.UpperRight, 1.6f);
             Place(chair.rectTransform, new Vector2(1, 1), new Vector2(0, -3), new Vector2(250, 13));
-            _jobName = Label(job, "", 17, Copper, TextAnchor.UpperRight, 1.8f, FontStyle.Bold);
+            _jobName = Label(job, "", 17, Gold, TextAnchor.UpperRight, 1.8f, FontStyle.Bold);
             Place(_jobName.rectTransform, new Vector2(1, 1), new Vector2(0, -18), new Vector2(250, 20));
             _jobDetail = Label(job, "", 10, Cream, TextAnchor.UpperRight, 1.4f);
             Place(_jobDetail.rectTransform, new Vector2(1, 1), new Vector2(0, -40), new Vector2(250, 13));
@@ -103,7 +101,7 @@ namespace FadeDistrict
         void BuildCoach()
         {
             var top = new Vector2(0.5f, 1);
-            _coach = Block(_safe, Plate);
+            _coach = Panel(_safe);
             Place(_coach, top, new Vector2(0, -6), new Vector2(330, 48));
             _coachTitle = Label(_coach, "", 17, Cream, TextAnchor.MiddleCenter, 0.6f, FontStyle.Bold);
             Place(_coachTitle.rectTransform, top, new Vector2(0, -4), new Vector2(250, 22));
@@ -111,7 +109,7 @@ namespace FadeDistrict
             Place(_coachHint.rectTransform, top, new Vector2(0, -26), new Vector2(250, 14));
             var track = Block(_coach, Rule);
             Place(track, new Vector2(0, 0), Vector2.zero, new Vector2(330, 4));
-            _coachBar = Block(track, Burnt);
+            _coachBar = Block(track, Theme.Red);
             _coachBar.anchorMin = Vector2.zero; _coachBar.anchorMax = new Vector2(0, 1); _coachBar.pivot = new Vector2(0, 0.5f);
             _coachBar.offsetMin = _coachBar.offsetMax = Vector2.zero;
             Framed(_coach, "<", new Vector2(0, 0.5f), new Vector2(6, 2), new Vector2(34, 34), () => _app.CoachGo(_app.Coach.Index - 1));
@@ -159,7 +157,7 @@ namespace FadeDistrict
 
         void RefreshCoach()
         {
-            bool on = _app.Coaching;
+            bool on = _app.Coaching && _app.Report == null;
             _coach.gameObject.SetActive(on);
             _pop.gameObject.SetActive(on && Time.unscaledTime < _flash);
             _tag.gameObject.SetActive(false);
@@ -174,7 +172,7 @@ namespace FadeDistrict
             }
             bool flash = Time.unscaledTime < _flash;
             _coachTitle.text = coach.Finished ? (step.Everywhere ? "CLEAN BUZZ" : "FADE DONE") : $"{coach.Index + 1}/{coach.Steps.Count}  {step.name}";
-            _coachTitle.color = flash ? Burnt : Cream;
+            _coachTitle.color = flash ? Theme.Red : Cream;
             _coachHint.text = !coach.Finished ? step.say
                             : _app.TargetIndex == FadeStyle.Buzz && Career.Mode == GameMode.Practice ? "Tap > for your first fade" : "Tap > to see your score";
             if (flash)
@@ -226,10 +224,10 @@ namespace FadeDistrict
                 _refresh.Add(() =>
                 {
                     bool on = !s.trimmer && s.guard == index;
-                    label.color = on ? Burnt : Cream;
+                    label.color = on ? Bright : Cream;
                     label.fontSize = on ? 22 : 17;
                     label.fontStyle = on ? FontStyle.Bold : FontStyle.Normal;
-                    teeth.color = on ? Burnt : Metal;
+                    teeth.color = on ? Bright : Metal;
                     tr.offsetMin = new Vector2(6, on ? -14 : -10); tr.offsetMax = new Vector2(-6, -1);
                 });
             }
@@ -262,7 +260,7 @@ namespace FadeDistrict
             var s = _app.Clipper.Settings;
             _toolPlate = Rect("tools", _safe).gameObject.AddComponent<ClippedPlate>();
             _toolPlate.color = Plate;
-            _toolPlate.edge = Copper;
+            _toolPlate.edge = Gold;
             _tools = _toolPlate.rectTransform;
 
             Tool(0, "CLIPPER", Strokes.Clipper, () => { s.trimmer = false; _app.Brushing = false; }, () => !s.trimmer && !_app.Brushing);
@@ -292,7 +290,7 @@ namespace FadeDistrict
             _refresh.Add(() =>
             {
                 bool active = on();
-                fill.color = active ? Copper : Clear;
+                fill.color = active ? Gold : Clear;
                 label.color = active ? Coal : Soft;
                 glyph.color = active ? Coal : Soft;
             });
@@ -307,10 +305,7 @@ namespace FadeDistrict
             TextRow(_actions, 3, 74, "SCORE", () => _app.Score());
             TextRow(_actions, 4, 74, "MENU", () => ShowMenu(!_menu.gameObject.activeSelf), () => _menu.gameObject.activeSelf);
 
-            _menu = Block(_safe, Coal);
-            var edge = Block(_menu, Copper);
-            edge.anchorMin = Vector2.zero; edge.anchorMax = new Vector2(0, 1); edge.pivot = new Vector2(0, 0.5f);
-            edge.offsetMin = Vector2.zero; edge.offsetMax = new Vector2(2, 0);
+            _menu = Panel(_safe);
             int row = 0;
             void Item(string name, Action run, Func<bool> on = null) => TextRow(_menu, row++, 114, name, run, on);
             Item("HOME", () => ShowHome(true));
@@ -335,7 +330,7 @@ namespace FadeDistrict
             Place(cell, new Vector2(0, 1), new Vector2(column == _menu ? 8 : 0, -row * 30 - (column == _menu ? 4 : 0)), new Vector2(width, 30));
             var label = Label(cell, name, 11, Soft, TextAnchor.MiddleLeft, 1.8f);
             Stretch(label.rectTransform);
-            var rule = Block(cell, Copper);
+            var rule = Block(cell, Gold);
             Place(rule, new Vector2(0, 0), new Vector2(0, 6), new Vector2(Mathf.Min(width, name.Length * 7.6f), 2));
             rule.GetComponent<Image>().raycastTarget = false;
             rule.gameObject.SetActive(false);
@@ -357,7 +352,7 @@ namespace FadeDistrict
             {
                 var picture = Picture(_refs, _app.Preview.Cards[i]);
                 Place(picture.rectTransform, new Vector2(0, 1), new Vector2(3, -i * 53), new Vector2(58, 50));
-                var mark = Block(_refs, Copper);
+                var mark = Block(_refs, Gold);
                 Place(mark, new Vector2(0, 1), new Vector2(0, -i * 53), new Vector2(3, 50));
                 float yaw = i == 0 ? 35f : i == 1 ? 90f : 180f;
                 picture.gameObject.AddComponent<Button>().onClick.AddListener(() =>
@@ -367,7 +362,7 @@ namespace FadeDistrict
                 });
             }
 
-            _large = Block(_safe, Coal);
+            _large = Panel(_safe);
             Place(_large, new Vector2(0.5f, 0.5f), new Vector2(0, 26), new Vector2(316, 300));
             var view = Picture(_large, _app.Preview.Large);
             Place(view.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(300, 262));
@@ -381,12 +376,10 @@ namespace FadeDistrict
         void BuildResults()
         {
             var top = new Vector2(0.5f, 1);
-            _results = Block(_safe, Plate);
+            _results = Panel(_safe);
             // off to one side, so the head stays visible behind the verdict
-            Place(_results, new Vector2(0.5f, 0.5f), new Vector2(210, 4), new Vector2(196, 340));
-            var edge = Block(_results, Copper);
-            Place(edge, top, Vector2.zero, new Vector2(196, 2));
-            _resultTitle = Label(_results, "", 26, Copper, TextAnchor.MiddleCenter, 1f, FontStyle.Bold);
+            Place(_results, new Vector2(0.5f, 0.5f), new Vector2(286, 0), new Vector2(200, 356));
+            _resultTitle = Label(_results, "", 26, Gold, TextAnchor.MiddleCenter, 1f, FontStyle.Bold);
             Place(_resultTitle.rectTransform, top, new Vector2(0, -8), new Vector2(180, 30));
             _resultBody = Label(_results, "", 11, Cream, TextAnchor.UpperCenter);
             _resultBody.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -396,7 +389,7 @@ namespace FadeDistrict
                                   () => { _app.ShowMistakes = !_app.ShowMistakes; _app.ShowLengthMap = false; });
             _refresh.Add(() =>
             {
-                mistakes.fill.color = _app.ShowMistakes ? Cream : Coal;
+                mistakes.fill.Lit = _app.ShowMistakes;
                 mistakes.label.color = _app.ShowMistakes ? Coal : Cream;
             });
             Framed(_results, "BEFORE & AFTER", top, new Vector2(0, -232), new Vector2(160, 30), ShowCompare);
@@ -409,7 +402,8 @@ namespace FadeDistrict
             _refresh.Add(() =>
             {
                 onward.label.text = NextClientOpen ? "NEXT CLIENT" : "HOME";
-                onward.fill.color = NextClientOpen ? Burnt : Coal;
+                onward.fill.Lit = NextClientOpen;
+                onward.label.color = NextClientOpen ? Coal : Cream;
             });
             _results.gameObject.SetActive(false);
         }
@@ -417,11 +411,11 @@ namespace FadeDistrict
         void BuildCompare()
         {
             var top = new Vector2(0.5f, 1);
-            _compare = Block(_safe, Coal);
+            _compare = Panel(_safe);
             Place(_compare, new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(520, 382));
             var was = Label(_compare, "WALKED IN", 12, Soft, TextAnchor.MiddleCenter, 2f);
             Place(was.rectTransform, top, new Vector2(-126, -8), new Vector2(240, 16));
-            var now = Label(_compare, "WALKING OUT", 12, Copper, TextAnchor.MiddleCenter, 2f, FontStyle.Bold);
+            var now = Label(_compare, "WALKING OUT", 12, Gold, TextAnchor.MiddleCenter, 2f, FontStyle.Bold);
             Place(now.rectTransform, top, new Vector2(126, -8), new Vector2(240, 16));
             _shots = new RawImage[4];
             for (int i = 0; i < 4; i++)
@@ -502,7 +496,7 @@ namespace FadeDistrict
         {
             foreach (var r in _refresh) r();
             var s = _app.Clipper.Settings;
-            _length.text = $"{(s.trimmer ? 0.2f : s.LengthMm):0.0#} <size=11><color=#B0714A>MM</color></size>";
+            _length.text = $"{(s.trimmer ? 0.2f : s.LengthMm):0.0#} <size=11><color=#D2A44C>MM</color></size>";
             _leverGroup.alpha = s.trimmer ? 0.35f : 1f;
 
             var target = _app.Target;
@@ -519,6 +513,13 @@ namespace FadeDistrict
             if (target == null) ShowLarge(false);
 
             var report = _app.Report;
+            // the score card has that side of the screen to itself
+            bool cutting = report == null;
+            _job.gameObject.SetActive(cutting);
+            _tools.gameObject.SetActive(cutting);
+            _rail.gameObject.SetActive(cutting);
+            _lever.gameObject.SetActive(cutting);
+            _length.gameObject.SetActive(cutting);
             _results.gameObject.SetActive(report != null);
             if (report == null) return;
             _resultTitle.text = $"{report.overall} / 100";
@@ -608,18 +609,26 @@ namespace FadeDistrict
             button.onClick.AddListener(() => { run(); Refresh(); });
         }
 
-        (Image fill, Text label) Framed(Transform parent, string name, Vector2 anchor, Vector2 offset, Vector2 size, Action run)
+        /// <summary>A card with a gold rim. It swallows touches, so nothing gets cut through it.</summary>
+        static RectTransform Panel(Transform parent)
         {
-            var frame = Block(parent, Metal);
+            var r = Rect("panel", parent);
+            var plate = r.gameObject.AddComponent<MetalFrame>();
+            plate.rim = 2f;
+            plate.cut = 12f;
+            return r;
+        }
+
+        (MetalFrame fill, Text label) Framed(Transform parent, string name, Vector2 anchor, Vector2 offset, Vector2 size, Action run)
+        {
+            var frame = Rect("button", parent);
+            var plate = frame.gameObject.AddComponent<MetalFrame>();
             Place(frame, anchor, offset, size);
-            var inner = Block(frame, Coal);
-            Stretch(inner);
-            inner.offsetMin = Vector2.one;
-            inner.offsetMax = -Vector2.one;
-            var label = Label(inner, name, 11, Cream, TextAnchor.MiddleCenter, 1.6f);
+            var label = Label(frame, name, 11, Cream, TextAnchor.MiddleCenter, 1.6f, FontStyle.Bold);
             Stretch(label.rectTransform);
             Tap(frame, run);
-            return (inner.GetComponent<Image>(), label);
+            frame.gameObject.AddComponent<Press>();
+            return (plate, label);
         }
     }
     /// <summary>Dragging across the large reference view walks around it.</summary>

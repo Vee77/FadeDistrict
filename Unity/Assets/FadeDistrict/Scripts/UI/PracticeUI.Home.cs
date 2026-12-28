@@ -120,7 +120,8 @@ namespace FadeDistrict
             Choice(first + step, "CAREER", $"Client {Career.Open + 1} of {Career.Levels.Length} is waiting  ·  ${Profile.Cash:N0}", CareerPage, height: 42);
             Choice(first + step * 2, "PRACTICE", "Pick a cut, the barber talks you through it", PracticePage, height: 42);
             Choice(first + step * 3, "FREE CUT", "No rules. Cut whatever you like", () => _app.StartCut(GameMode.FreeCut, _app.CustomerIndex_, -1), height: 42);
-            Choice(first + step * 4, "SETTINGS", "Sound, haptics, left hand", SettingsPage, height: 42);
+            Choice(first + step * 4, "STORE", $"Gear  ·  ${Profile.Cash:N0}", StorePage, height: 42, width: 129);
+            Choice(first + step * 4, "SETTINGS", "Sound, haptics", SettingsPage, height: 42, x: 133, width: 129);
         }
 
         /// <summary>The career dashboard: what he has, what he owes, who is next and what Lou wants done.</summary>
@@ -165,8 +166,7 @@ namespace FadeDistrict
 
             bool can = Profile.Cash >= Profile.LoanPayment && Profile.Debt > 0;
             Choice(260, $"PAY ${Profile.LoanPayment} ON THE LOAN", "", () => { Profile.PayLoan(); CareerPage(); }, !can, 36, goalsX, wide - goalsX);
-            var how = Label(page, $"{Career.PassStars} stars opens the next client.\nYou keep half of each cut, plus tips.", 10, Soft, TextAnchor.UpperLeft, 0.6f);
-            Place(how.rectTransform, new Vector2(0, 1), new Vector2(goalsX + 4, -302), new Vector2(wide - goalsX, 32));
+            Choice(302, "EQUIPMENT STORE", "", StorePage, false, 36, goalsX, wide - goalsX);
             Choice(340, "BACK", "", HomePage, false, 32, 0, 100);
         }
 
@@ -178,6 +178,92 @@ namespace FadeDistrict
             Place(small.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -4), new Vector2(170, 10));
             var big = Label(box, value, 17, color, TextAnchor.MiddleCenter, 0.6f, FontStyle.Bold);
             Place(big.rectTransform, new Vector2(0.5f, 0), new Vector2(0, 4), new Vector2(170, 21));
+        }
+
+        Gear.Kind _shelf = Gear.Kind.Clipper;
+
+        public void ShowStore()
+        {
+            ShowHome(true);
+            StorePage();
+        }
+
+        /// <summary>Three pieces on a shelf; tap the button under one to buy it or to take it off the peg.</summary>
+        void StorePage()
+        {
+            const float wide = 700, card = 224;
+            var page = EmptyPage(0f, 0.6f);
+            _shop.texture = _app.storeArt;
+            Place(page, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(wide, 376));
+            Heading(page, "EQUIPMENT STORE", 24, Bright, new Vector2(0.5f, 1), 0, 28);
+            Heading(page, $"CASH  ${Profile.Cash:N0}     TIP BONUS  +${Gear.TipBonus}", 11, Cream, new Vector2(0.5f, 1), -30, 16);
+
+            string[] tabs = { "CLIPPERS", "TRIMMERS", "CAPES" };
+            for (int i = 0; i < tabs.Length; i++)
+            {
+                var kind = (Gear.Kind)i;
+                Choice(56, tabs[i], "", () => { _shelf = kind; StorePage(); }, false, 34, 110 + i * 164, 152, _shelf == kind);
+            }
+
+            int slot = 0;
+            foreach (var gear in Gear.All)
+            {
+                if (gear.kind != _shelf) continue;
+                var item = gear;
+                var box = Panel(page);
+                Place(box, new Vector2(0, 1), new Vector2(slot * (card + 14), -100), new Vector2(card, 224));
+                var top = new Vector2(0.5f, 1);
+
+                var art = Rect("art", box);
+                Place(art, top, new Vector2(0, -14), new Vector2(card - 30, 96));
+                Draw(art, item);
+                var name = Label(box, item.name.ToUpper(), 15, Bright, TextAnchor.MiddleCenter, 1f, FontStyle.Bold);
+                Place(name.rectTransform, top, new Vector2(0, -116), new Vector2(card - 10, 20));
+                var perk = Label(box, item.perk, 10, Soft, TextAnchor.MiddleCenter, 0.4f);
+                Place(perk.rectTransform, top, new Vector2(0, -138), new Vector2(card - 10, 16));
+                var cost = Label(box, item.price == 0 ? "" : item.Owned ? "OWNED" : $"${item.price}", 16, Cream, TextAnchor.MiddleCenter, 0.6f, FontStyle.Bold);
+                Place(cost.rectTransform, top, new Vector2(0, -158), new Vector2(card - 10, 20));
+
+                bool affordable = item.Owned || Profile.Cash >= item.price;
+                var (plate, label) = Framed(box, item.InUse ? "IN USE" : item.Owned ? "EQUIP" : affordable ? "BUY" : "NOT ENOUGH CASH",
+                                            top, new Vector2(0, -184), new Vector2(card - 40, 30),
+                                            () => { if (item.Take()) { _app.ApplyGear(); StorePage(); } });
+                plate.Lit = !item.InUse && affordable;
+                label.color = plate.Lit ? Coal : item.InUse ? Theme.Good : Metal;
+                slot++;
+            }
+
+            Choice(340, "BACK", "", HomePage, false, 32, 0, 100);
+        }
+
+        /// <summary>A flat drawing of the piece in its own colours.</summary>
+        void Draw(RectTransform area, Gear gear)
+        {
+            var centre = new Vector2(0.5f, 0.5f);
+            RectTransform Part(float x, float y, float w, float h, Color color)
+            {
+                var r = Block(area, color);
+                r.GetComponent<Image>().raycastTarget = false;
+                Place(r, centre, new Vector2(x, y), new Vector2(w, h));
+                return r;
+            }
+            var chrome = new Color(0.72f, 0.73f, 0.76f);
+            if (gear.kind == Gear.Kind.Cape)
+            {
+                Part(0, 36, 34, 12, chrome);
+                for (int i = 0; i < 6; i++) Part(0, 22 - i * 12, 50 + i * 17, 13, gear.body * (i % 2 == 0 ? 1f : 0.86f) + new Color(0, 0, 0, 1));
+                return;
+            }
+            bool clipper = gear.kind == Gear.Kind.Clipper;
+            float bodyWidth = clipper ? 40 : 26;
+            float blade = clipper ? 44 * gear.width : 52;
+            for (int i = 0; i < 9; i++) Part(-blade / 2 + 3 + i * (blade - 6) / 8f, 42, 3, 9, chrome);
+            Part(0, 35, blade, 7, chrome);
+            Part(0, -6, bodyWidth + 8, 74, new Color(0.35f, 0.33f, 0.30f));       // a rim, so black gear reads on black
+            Part(0, -6, bodyWidth + 4, 70, gear.body);
+            Part(0, 8, bodyWidth * 0.62f, 34, gear.accent);
+            Part(0, -32, bodyWidth + 4, 6, gear.accent);
+            if (clipper) Part(bodyWidth / 2 + 6, 10, 6, 26, chrome);
         }
 
         void PracticePage()

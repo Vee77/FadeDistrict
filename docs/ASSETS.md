@@ -47,3 +47,4 @@ Added 2026-12-28 (CC0, MakeHuman system asset pack): young African, middle-aged 
   `docs/references/shop_upgraded.webp` is the upgraded shop, kept for shop upgrades later.
 - Career page now uses the run-down shop with torn chairs; the previous one is kept as `docs/references/shop_tier2.png` (first upgrade).
 - Shop levels for upgrades: 1 torn chairs (career page, in game), 2 `shop_tier2.png`, 3 `shop_tier3.webp` (wood and leather), 4 `shop_upgraded.webp`.
+- `Art/Splash/store_shop.png`: black-leather shop with neon crown (ChatGPT, project owner, 2026-12-27). Store background, and shop level 5.

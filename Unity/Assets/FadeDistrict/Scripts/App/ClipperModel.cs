@@ -19,6 +19,8 @@ namespace FadeDistrict
         public ToolModels(Material material)
         {
             _material = material;
+            var clipper = Gear.Using(Gear.Kind.Clipper);
+            var edger = Gear.Using(Gear.Kind.Trimmer);
             _root = new GameObject("tools").transform;
             _clipper = Group("clipper", _root);
             _trimmer = Group("trimmer", _root);
@@ -33,14 +35,14 @@ namespace FadeDistrict
             var body = Group("body", _clipper);
             body.localPosition = new Vector3(0, -0.008f, 0.001f);
             body.localRotation = Quaternion.Euler(-20f, 0f, 0f);
-            Loft(body, "shell", Gunmetal, 0.35f, 0.55f, (0.000f, 0.042f, 0.008f, 0.004f), (-0.012f, 0.046f, 0.019f, 0.009f),
+            Loft(body, "shell", clipper.body, 0.35f, 0.55f, (0.000f, 0.042f, 0.008f, 0.004f), (-0.012f, 0.046f, 0.019f, 0.009f),
                  (-0.030f, 0.040f, 0.026f, 0.012f), (-0.052f, 0.035f, 0.027f, 0.012f), (-0.076f, 0.040f, 0.028f, 0.012f),
                  (-0.092f, 0.036f, 0.023f, 0.011f), (-0.098f, 0.020f, 0.012f, 0.010f));
-            Loft(body, "faceplate", Copper, 0.85f, 1f, (-0.006f, 0.024f, 0.002f, 0.0152f), (-0.013f, 0.031f, 0.003f, 0.0188f),
+            Loft(body, "faceplate", clipper.accent, 0.85f, 1f, (-0.006f, 0.024f, 0.002f, 0.0152f), (-0.013f, 0.031f, 0.003f, 0.0188f),
                  (-0.030f, 0.026f, 0.003f, 0.0252f), (-0.044f, 0.018f, 0.002f, 0.0256f));
             for (int i = 0; i < 6; i++)
                 Loft(body, "rib", Rubber, 0.15f, 0f, (-0.056f - i * 0.0055f, 0.024f, 0.002f, 0.0256f), (-0.0588f - i * 0.0055f, 0.024f, 0.002f, 0.0257f));
-            Loft(body, "tail band", Copper, 0.8f, 1f, (-0.0915f, 0.0375f, 0.0245f, 0.011f), (-0.0945f, 0.0335f, 0.0215f, 0.011f));
+            Loft(body, "tail band", clipper.accent, 0.8f, 1f, (-0.0915f, 0.0375f, 0.0245f, 0.011f), (-0.0945f, 0.0335f, 0.0215f, 0.011f));
             _lever = Group("lever", body);
             _lever.localPosition = new Vector3(0.0215f, -0.030f, 0.012f);
             Prism(_lever, "paddle", Chrome, 0.7f, 0.95f, -0.001f, 0.0035f, V(0.016f, -0.002f), V(0.018f, 0.002f), V(-0.014f, 0.004f), V(-0.016f, -0.004f));
@@ -53,8 +55,8 @@ namespace FadeDistrict
             slim.localPosition = new Vector3(0, -0.003f, 0.001f);
             slim.localRotation = Quaternion.Euler(-24f, 0f, 0f);
             Loft(slim, "neck", Chrome, 0.7f, 0.95f, (0.000f, 0.012f, 0.003f, 0.002f), (-0.016f, 0.011f, 0.008f, 0.005f));
-            Loft(slim, "head", Gunmetal, 0.5f, 0.7f, (-0.014f, 0.016f, 0.010f, 0.006f), (-0.028f, 0.027f, 0.022f, 0.010f));
-            Loft(slim, "grip", Copper, 0.7f, 1f, (-0.028f, 0.027f, 0.022f, 0.010f), (-0.040f, 0.022f, 0.020f, 0.010f),
+            Loft(slim, "head", edger.body, 0.5f, 0.7f, (-0.014f, 0.016f, 0.010f, 0.006f), (-0.028f, 0.027f, 0.022f, 0.010f));
+            Loft(slim, "grip", edger.accent, 0.7f, 1f, (-0.028f, 0.027f, 0.022f, 0.010f), (-0.040f, 0.022f, 0.020f, 0.010f),
                  (-0.078f, 0.024f, 0.022f, 0.010f), (-0.098f, 0.022f, 0.020f, 0.010f));
             for (int i = 0; i < 11; i++)
                 Loft(slim, "knurl", Gunmetal, 0.4f, 0.5f, (-0.044f - i * 0.0031f, 0.0246f, 0.0226f, 0.010f), (-0.0452f - i * 0.0031f, 0.0246f, 0.0226f, 0.010f));
@@ -80,6 +82,12 @@ namespace FadeDistrict
             _brush.parent.gameObject.SetActive(false);
 
             _root.gameObject.SetActive(false);
+        }
+
+        public void Destroy()
+        {
+            Object.Destroy(_root.gameObject);
+            Object.Destroy(_brush.parent.gameObject);
         }
 
         /// <summary>One tapering bristle from the collar (x1, y1, z1) out to its tip (x0, y0, z0).</summary>

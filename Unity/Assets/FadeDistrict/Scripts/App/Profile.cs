@@ -13,10 +13,10 @@ namespace FadeDistrict
 
         static readonly Dictionary<string, int> _test = new();
 
-        static int Get(string key, int fallback) =>
+        internal static int Get(string key, int fallback) =>
             FadeApp.Testing ? (_test.TryGetValue(key, out var v) ? v : fallback) : PlayerPrefs.GetInt("fd.p1." + key, fallback);
 
-        static void Set(string key, int value)
+        internal static void Set(string key, int value)
         {
             if (FadeApp.Testing) _test[key] = value;
             else PlayerPrefs.SetInt("fd.p1." + key, value);
@@ -29,6 +29,18 @@ namespace FadeDistrict
         public static int Earned => Get("earned", 0);
         public static int FiveStars => Get("five", 0);
 
+        internal static void Save()
+        {
+            if (!FadeApp.Testing) PlayerPrefs.Save();
+        }
+
+        internal static bool Spend(int amount)
+        {
+            if (Cash < amount) return false;
+            Set("cash", Cash - amount);
+            return true;
+        }
+
         /// <summary>A client has just sat down: this job has not been paid for yet.</summary>
         public static void OpenJob() => Set("job", 1);
 
@@ -38,7 +50,7 @@ namespace FadeDistrict
             if (Get("job", 1) == 0 || report.Stars < Career.PassStars) return false;
             int price = style.buzzMm > 0f ? 24 : 36;
             report.pay = price / 2;
-            report.tip2 = report.Stars >= 5 ? 12 : report.Stars == 4 ? 6 : 0;
+            report.tip2 = (report.Stars >= 5 ? 12 : report.Stars == 4 ? 6 : 0) + Gear.TipBonus;
             report.rep = report.Stars >= 5 ? 12 : report.Stars == 4 ? 7 : 4;
             Set("job", 0);
             Set("cash", Cash + report.pay + report.tip2);

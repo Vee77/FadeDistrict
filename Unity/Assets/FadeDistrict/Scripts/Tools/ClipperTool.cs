@@ -15,7 +15,8 @@ namespace FadeDistrict
         public bool trimmer;                       // T-blade: down to the skin with a sharp edge, for lineups
 
         public float LengthMm => trimmer ? 0.2f : GuardMm[guard] + (int)lever * 0.75f;
-        public float HalfWidth => trimmer ? (precision ? 0.0035f : 0.012f) : precision ? 0.0055f : 0.020f;
+        public float wide = 1f;                      // a better clipper's blade
+        public float HalfWidth => trimmer ? (precision ? 0.0035f : 0.012f) : (precision ? 0.0055f : 0.020f) * wide;
         public float HalfDepth => trimmer ? 0.0016f : precision ? 0.0022f : 0.0045f;
     }
 

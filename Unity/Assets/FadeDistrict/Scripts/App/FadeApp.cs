@@ -10,7 +10,7 @@ namespace FadeDistrict
         [Header("Set by Editor/Build.cs")]
         public TextAsset[] heads;
         public Texture2D[] skins, eyes;
-        public Texture2D missionArt, missionSides, titleArt, careerArt;
+        public Texture2D missionArt, missionSides, titleArt, careerArt, storeArt;
         /// <summary>Kept across the scene reload that seats the next man.</summary>
         public static int CustomerIndex;
         public Customer Customer => Customer.All[CustomerIndex];
@@ -283,7 +283,7 @@ namespace FadeDistrict
             BuildHead();
             BuildCape();
             BuildStudio();
-            _tools = new ToolModels(metalMaterial);
+            ApplyGear();
 
             // cut hair keeps the man's own colour, lifted a little so it reads on a black cape
             clippingMaterial = new Material(clippingMaterial);
@@ -343,6 +343,15 @@ namespace FadeDistrict
             Life.Init(this, meshes[0], meshes[1], meshes[3]);
         }
 
+        /// <summary>Puts whatever he owns and has chosen into the chair.</summary>
+        public void ApplyGear()
+        {
+            _tools?.Destroy();
+            _tools = new ToolModels(metalMaterial);
+            Clipper.Settings.wide = Gear.Using(Gear.Kind.Clipper).width;
+            capeMaterial.color = Gear.Using(Gear.Kind.Cape).body;
+        }
+
         /// <summary>A barber's cape from the neck down, which also hides where the bust ends.</summary>
         void BuildCape()
         {
@@ -382,6 +391,7 @@ namespace FadeDistrict
             mesh.RecalculateNormals();
             var go = new GameObject("cape");
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            capeMaterial = new Material(capeMaterial);          // the store changes its colour
             go.AddComponent<MeshRenderer>().sharedMaterial = capeMaterial;
             _previewParts.Add((mesh, capeMaterial));
 

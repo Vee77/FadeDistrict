@@ -96,6 +96,7 @@ namespace FadeDistrict
             yield return Sweeping();
             yield return Splash();
             Money();
+            yield return Store();
             yield return Tools();
             yield return Eyes();
 
@@ -384,6 +385,21 @@ namespace FadeDistrict
             Check("money: a good job pays once", paid && !again && Profile.Cash == cash + 30, $"cash {cash} to {Profile.Cash}");
             Check("money: a loan payment moves cash to debt", Profile.PayLoan() && Profile.Debt == debt - 50 && Profile.Cash == cash - 20,
                   $"debt {Profile.Debt}, cash {Profile.Cash}");
+        }
+
+        IEnumerator Store()
+        {
+            var cape = Gear.All[7];
+            int cash = Profile.Cash, tip = Gear.TipBonus;
+            bool bought = cape.Take();
+            _app.ApplyGear();
+            Check("store: buying costs cash and goes into use", bought && cape.InUse && Profile.Cash == cash - cape.price && Gear.TipBonus == tip + 1,
+                  $"cash {cash} to {Profile.Cash}");
+            bool rich = Gear.All[2].price <= Profile.Cash;
+            Check("store: nothing is sold on credit", rich || !Gear.All[2].Take(), $"cash {Profile.Cash}");
+            _app.Ui.ShowStore();
+            yield return Shot("40_store", 40f, 8f, 0.70f);
+            _app.Ui.ShowHome(false);
         }
 
         IEnumerator Splash()

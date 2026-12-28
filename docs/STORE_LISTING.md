@@ -13,7 +13,7 @@ Fresh out of barber school with a loan to pay. Pick up the clippers, blend the f
 **Description**:
 You're fresh out of barber school, owing money, and Lou has given you a chair. Don't waste it.
 
-Cut real 3D hair with your finger. Pick your guard, work the lever, scoop the blend and line it up. Go too short and there's no putting it back.
+Cut real 3D hair with your finger. Pick your guard, work the lever, blend away the lines and line it up. Go too short and there's no putting it back.
 
 CHAPTER 1: FRESH OUT OF SCHOOL
 - Buzz cuts plus low, mid and high skin fades

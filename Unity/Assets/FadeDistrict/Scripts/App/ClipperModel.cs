@@ -133,7 +133,7 @@ namespace FadeDistrict
             var position = point + normal * gap;
             if (running)    // the motor shakes the tool a fraction of a millimetre
                 position += Vector3.Cross(normal, along) * (Mathf.Sin(Time.time * 377f) * 0.00012f);
-            // scooping rocks the blade off the head as it travels up
+            // blending rocks the blade off the head as it travels up
             var rock = Quaternion.AngleAxis(-Mathf.Clamp(rise * 600f, 0f, 24f), Vector3.right);
             _root.SetPositionAndRotation(position, Quaternion.LookRotation(normal, along) * rock);
             _root.localScale = new Vector3(s.precision ? (s.trimmer ? 0.3f : 0.45f) : 1f, 1f, 1f);

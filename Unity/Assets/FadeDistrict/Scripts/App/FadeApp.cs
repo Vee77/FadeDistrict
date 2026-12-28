@@ -99,7 +99,7 @@ namespace FadeDistrict
             s.guard = step.guard;
             s.lever = step.lever;
             s.trimmer = false;
-            s.scoop = false;
+            s.blend = false;
         }
 
         public void ToggleGuides()

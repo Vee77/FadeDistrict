@@ -289,7 +289,7 @@ namespace FadeDistrict
 
             Tool(0, "CLIPPER", Strokes.Clipper, () => { s.trimmer = false; _app.Brushing = false; }, () => !s.trimmer && !_app.Brushing);
             Tool(1, "TRIMMER", Strokes.Trimmer, () => { s.trimmer = true; _app.Brushing = false; }, () => s.trimmer && !_app.Brushing);
-            Tool(2, "SCOOP", Strokes.Scoop, () => s.scoop = !s.scoop, () => s.scoop && !s.trimmer);
+            Tool(2, "BLEND", Strokes.Scoop, () => { s.blend = !s.blend; if (s.blend) { s.trimmer = false; _app.Brushing = false; } }, () => s.blend && !s.trimmer);
             Tool(3, "PRECISE", Strokes.Precise, () => s.precision = !s.precision, () => s.precision);
             Tool(4, "BRUSH", Strokes.Brush, () => _app.Brushing = !_app.Brushing, () => _app.Brushing);
         }

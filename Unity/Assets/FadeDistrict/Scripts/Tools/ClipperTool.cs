@@ -11,7 +11,7 @@ namespace FadeDistrict
 
         public int guard = 5;
         public Lever lever = Lever.Closed;
-        public bool scoop, precision;
+        public bool blend, precision;
         public bool trimmer;                       // T-blade: down to the skin with a sharp edge, for lineups
 
         public float LengthMm => trimmer ? 0.2f : GuardMm[guard] + (int)lever * 0.75f;
@@ -24,7 +24,6 @@ namespace FadeDistrict
     public class ClipperTool
     {
         const float Spacing = 0.0015f;
-        const float ScoopRate = 0.18f;    // extra hair left per metre of upward travel while scooping
 
         readonly HairField _field;
         public readonly ClipperSettings Settings = new();
@@ -37,8 +36,8 @@ namespace FadeDistrict
         bool _down;
 
         public bool IsDown => _down;
-        /// <summary>How far a scooping stroke has travelled up.</summary>
-        public float Rise => _down && Settings.scoop && !Settings.trimmer ? Mathf.Max(0f, Position.y - _startPoint.y) : 0f;
+        /// <summary>How far a blending stroke has travelled up (rocks the clipper model).</summary>
+        public float Rise => _down && Settings.blend && !Settings.trimmer ? Mathf.Max(0f, Position.y - _startPoint.y) : 0f;
         public Vector3 Position { get; private set; }
         public Vector3 Normal { get; private set; }
         public Vector3 Across { get; private set; }
@@ -109,11 +108,12 @@ namespace FadeDistrict
         void Stamp(Vector3 p, Vector3 n)
         {
             float length = Settings.LengthMm * 0.001f;
-            if (Settings.scoop && !Settings.trimmer) length += Mathf.Max(0f, p.y - _startPoint.y - 0.004f) * ScoopRate;
+            bool blend = Settings.blend && !Settings.trimmer;
             var stamp = new CutStamp
             {
                 centre = p, normal = n, across = Across, along = Along,
-                halfWidth = Settings.HalfWidth, halfDepth = Settings.HalfDepth, length = length, crisp = Settings.trimmer,
+                halfWidth = Settings.HalfWidth, halfDepth = blend ? Mathf.Max(Settings.HalfDepth, 0.007f) : Settings.HalfDepth,
+                length = length, crisp = Settings.trimmer, blend = blend,
                 limited = Limited, ceiling = Ceiling, above = Mathf.Max(Above, length)
             };
             int cells = _field.Apply(stamp, out var where, out var removed);

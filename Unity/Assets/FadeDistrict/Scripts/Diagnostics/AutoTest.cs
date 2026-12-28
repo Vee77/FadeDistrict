@@ -72,14 +72,17 @@ namespace FadeDistrict
             Check("score: unblended lines are noticed", unblendedBlend < 85, Line(_app.Report));
             _app.SelectTarget(-1, false);
 
-            // Blend each line away: the setting of the shorter side, flicked up through it, bottom line first.
-            Set(s, 0, Lever.Closed, true); Sides(-0.006f, 0.010f);
-            Set(s, 0, Lever.Half, true);   Sides(0.002f, 0.018f);
-            Set(s, 0, Lever.Open, true);   Sides(0.009f, 0.026f);
-            Set(s, 2, Lever.Closed, true); Sides(0.018f, 0.036f);
-            Set(s, 3, Lever.Closed, true); Sides(0.027f, 0.047f);
-            Set(s, 4, Lever.Closed, true); Sides(0.038f, 0.062f);
-            Set(s, 5, Lever.Closed, true); Sides(0.048f, 0.085f);
+            // Blend the lines away: rub the blend tool up through the whole fade, twice.
+            Set(s, 5, Lever.Closed, true);
+            var unblended = (float[])field.Length.Clone();
+            Sides(-0.010f, 0.062f);
+            Sides(-0.010f, 0.062f);
+            int grew = 0;
+            for (int i = 0; i < unblended.Length; i++) if (field.Length[i] > unblended[i] + 1e-7f) grew++;
+            _app.SelectTarget(1, false); _app.Score();
+            Check("blend: the lines are softer and nothing grew", _app.Report.blend >= unblendedBlend + 8 && grew == 0,
+                  $"blend {unblendedBlend} -> {_app.Report.blend}, {Line(_app.Report)}");
+            _app.SelectTarget(-1, false);
             yield return Shots("3_mid_fade");
             var profile = new System.Text.StringBuilder("back of head, height above eyes mm -> hair mm:");
             for (float h = -0.040f; h <= 0.085f; h += 0.005f)
@@ -716,7 +719,7 @@ namespace FadeDistrict
             var mouse = InputSystem.AddDevice<Mouse>();
             DrivingInput = true;
             Application.targetFrameRate = 60;
-            _app.Clipper.Settings.scoop = false;
+            _app.Clipper.Settings.blend = false;
             _app.Clipper.Settings.guard = 4;
             _app.Orbit.Snap(90f, 4f, 0.70f);
             yield return null;
@@ -801,7 +804,7 @@ namespace FadeDistrict
 
         void Check(string name, bool ok, string detail) => _report.AppendLine($"{(ok ? "PASS" : "FAIL")}  {name}  {detail}");
 
-        static void Set(ClipperSettings s, int guard, Lever lever, bool scoop) { s.guard = guard; s.lever = lever; s.scoop = scoop; }
+        static void Set(ClipperSettings s, int guard, Lever lever, bool blend) { s.guard = guard; s.lever = lever; s.blend = blend; }
 
         /// <summary>Upward strokes all round the sides and back, between two heights above eye level.</summary>
         void Sides(float fromHeight, float toHeight)

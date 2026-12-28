@@ -9,6 +9,7 @@ namespace FadeDistrict
         public Vector3 centre, normal, across, along;
         public float halfWidth, halfDepth, length;
         public bool crisp;            // a bare blade: no rounded guard edge
+        public bool blend;            // soften the lines under the blade instead of cutting to a length
         public bool limited;          // line lock: nothing above 'ceiling' is cut
         public float ceiling, above;  // head-space height, and the longer length the cut blends into there
     }
@@ -25,6 +26,7 @@ namespace FadeDistrict
         const float EdgeLift = 0.0016f;   // extra length left at the very side of the blade
         const int UndoLimit = 40;
         const float Feather = 0.004f;
+        const float BlendReach = 0.009f;  // how far either side of a line the blend tool evens it out
 
         public readonly float[] Length = new float[Size * Size];
         public readonly float[] Density = new float[Size * Size];
@@ -42,6 +44,8 @@ namespace FadeDistrict
 
         readonly List<List<Change>> _undo = new();
         List<Change> _stroke;
+        float[] _source;                  // the hair as it was when this blending stroke began
+        int _sourceStroke = -1;
         readonly int[] _strokeMark = new int[Size * Size];
         int _strokeId;
 
@@ -233,6 +237,13 @@ namespace FadeDistrict
             removed = 0f;
             float reach = Mathf.Sqrt(s.halfWidth * s.halfWidth + s.halfDepth * s.halfDepth) + 0.004f;
             _stamp = s;
+            if (s.blend && (_source == null || _sourceStroke != _strokeId))
+            {
+                // judged against the start of the stroke, so holding still cannot eat further and further in
+                _source ??= new float[Length.Length];
+                System.Array.Copy(Length, _source, Length.Length);
+                _sourceStroke = _strokeId;
+            }
             _round = s.crisp ? 0.0004f : Mathf.Min(0.004f, Mathf.Min(s.halfWidth, s.halfDepth));
 
             int tiles = 0;
@@ -284,7 +295,7 @@ namespace FadeDistrict
             for (int x = tx * Tile; x < (tx + 1) * Tile; x++)
             {
                 int i = y * Size + x;
-                if (Density[i] <= 0f || Length[i] <= s.length) continue;
+                if (Density[i] <= 0f || !s.blend && Length[i] <= s.length) continue;
                 Vector3 d = _pos[i] - s.centre;
                 float height = Vector3.Dot(d, s.normal);
                 if (height > 0.018f || height < -0.018f) continue;           // the blade is flat: it cannot reach round the head
@@ -297,7 +308,13 @@ namespace FadeDistrict
 
                 float edge = Mathf.Clamp01(1f + sd / EdgeSoft);
                 float target = s.length + (s.crisp ? 0f : edge * edge * EdgeLift);
-                if (s.limited)
+                if (s.blend)
+                {
+                    if (s.limited && _pos[i].y > s.ceiling + Feather) continue;
+                    target = Mathf.Lerp(Length[i], Softened(x, y), Mathf.Clamp01(-sd / 0.003f));   // fades out at the blade's sides
+                    if (Length[i] - target < 0.00005f) continue;
+                }
+                else if (s.limited)
                 {
                     // a soft step across the line, so neighbouring guards blend
                     float over = Mathf.Clamp01((_pos[i].y - s.ceiling + Feather) / (2f * Feather));
@@ -318,6 +335,31 @@ namespace FadeDistrict
                 if (y < work.minY) work.minY = y;
                 if (y > work.maxY) work.maxY = y;
             }
+        }
+
+        /// <summary>
+        /// The length a cell should have for the lines around it to read as a smooth ramp: the longer side of a
+        /// step comes down to meet the shorter one. Never below the shortest hair nearby, never longer than now.
+        /// </summary>
+        float Softened(int x, int y)
+        {
+            int i = y * Size + x;
+            int j = x + 4 < Size && Density[i + 4] > 0f ? i + 4 : x >= 4 ? i - 4 : i;
+            float texel = Mathf.Clamp((_pos[j] - _pos[i]).magnitude / 4f, 0.0002f, 0.002f);
+            float reach = BlendReach / texel;
+
+            float src = _source[i], sum = src, low = src;
+            for (int ring = 1; ring <= 3; ring++)
+            for (int k = 0; k < 8; k++)
+            {
+                float r = reach * ring / 3f, a = (k + ring * 0.33f) * Mathf.PI / 4f;
+                int nx = x + Mathf.RoundToInt(Mathf.Cos(a) * r), ny = y + Mathf.RoundToInt(Mathf.Sin(a) * r);
+                float v = src;                                      // off the hair counts as no line at all
+                if (nx >= 0 && nx < Size && ny >= 0 && ny < Size && Density[ny * Size + nx] > 0f) v = _source[ny * Size + nx];
+                sum += v;
+                if (v < low) low = v;
+            }
+            return Mathf.Min(Length[i], Mathf.Max(low, 2f * sum / 25f - src));
         }
 
         void Restore(List<Change> changes)

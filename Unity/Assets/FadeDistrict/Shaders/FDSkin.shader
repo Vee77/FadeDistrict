@@ -132,7 +132,8 @@ Shader "FadeDistrict/Skin"
                     result = heat * band * (0.35 + 0.65 * wrap);
                 }
 
-                result = lerp(result, float3(0.55, 0.85, 1.0), FDGuideLine(i.os, max(0.00045, footprint * 0.9)) * 0.6);
+                if (density > 0.5) result = lerp(result, float3(1.0, 0.36, 0.02), FDStillToCut(i.os, centre) * 0.5);
+                result = lerp(result, float3(1.0, 0.92, 0.25), FDGuideLine(i.os, max(0.0016, footprint * 2.0)) * saturate(density * 3));
                 result = lerp(result, float3(1.0, 0.72, 0.30), FDBrushOutline(i.os, n) * 0.9);
                 return float4(result, 1);
             }

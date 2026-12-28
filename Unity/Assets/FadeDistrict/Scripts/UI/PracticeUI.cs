@@ -11,7 +11,7 @@ namespace FadeDistrict
     /// The practice screen, "Station" style: dark tool metal at the edges, the guards on a comb rail, the head left clear.
     /// Tools sit by the cutting thumb, plain text actions opposite.
     /// </summary>
-    public class PracticeUI : MonoBehaviour
+    public partial class PracticeUI : MonoBehaviour
     {
         static readonly Color Coal = Hex(0x171514), Cream = Hex(0xEDE4D3), Copper = Hex(0xB0714A), Burnt = Hex(0xC4561F);
         static readonly Color Metal = Hex(0x6E6A66), Soft = Hex(0xB9B0A2), Rule = Hex(0x35302D);
@@ -21,6 +21,11 @@ namespace FadeDistrict
 
         FadeApp _app;
         Font _font;
+        RectTransform _coach, _coachBar, _tag;
+        Text _coachTitle, _coachHint, _tagText, _pop;
+        AudioSource _chime;
+        float _flash;
+        int _advances;
         RectTransform _safe, _tools, _refs, _actions, _menu, _rail, _lever, _large, _results, _compare, _stats;
         RawImage[] _shots;
         ClippedPlate _toolPlate;
@@ -61,6 +66,7 @@ namespace FadeDistrict
             Place(sub.rectTransform, new Vector2(0, 1), new Vector2(16, -35), new Vector2(160, 10));
 
             BuildJob();
+            BuildCoach();
             BuildRail();
             BuildTools();
             BuildActions();
@@ -75,6 +81,7 @@ namespace FadeDistrict
             _stats.gameObject.SetActive(false);
 
             LayoutSides();
+            BuildHome(canvasGo.transform);
         }
 
         /// <summary>What the customer asked for. Tapping it brings in the next one.</summary>
@@ -89,6 +96,107 @@ namespace FadeDistrict
             Place(_jobName.rectTransform, new Vector2(1, 1), new Vector2(0, -18), new Vector2(250, 20));
             _jobDetail = Label(job, "", 10, Cream, TextAnchor.UpperRight, 1.4f);
             Place(_jobDetail.rectTransform, new Vector2(1, 1), new Vector2(0, -40), new Vector2(250, 13));
+        }
+
+        /// <summary>Top centre: which step, which guard, how far along. A tag on the head names the line.</summary>
+        void BuildCoach()
+        {
+            var top = new Vector2(0.5f, 1);
+            _coach = Block(_safe, Plate);
+            Place(_coach, top, new Vector2(0, -6), new Vector2(330, 48));
+            _coachTitle = Label(_coach, "", 17, Cream, TextAnchor.MiddleCenter, 0.6f, FontStyle.Bold);
+            Place(_coachTitle.rectTransform, top, new Vector2(0, -4), new Vector2(250, 22));
+            _coachHint = Label(_coach, "", 10, Soft, TextAnchor.MiddleCenter, 0.6f);
+            Place(_coachHint.rectTransform, top, new Vector2(0, -26), new Vector2(250, 14));
+            var track = Block(_coach, Rule);
+            Place(track, new Vector2(0, 0), Vector2.zero, new Vector2(330, 4));
+            _coachBar = Block(track, Burnt);
+            _coachBar.anchorMin = Vector2.zero; _coachBar.anchorMax = new Vector2(0, 1); _coachBar.pivot = new Vector2(0, 0.5f);
+            _coachBar.offsetMin = _coachBar.offsetMax = Vector2.zero;
+            Framed(_coach, "<", new Vector2(0, 0.5f), new Vector2(6, 2), new Vector2(34, 34), () => _app.CoachGo(_app.Coach.Index - 1));
+            Framed(_coach, ">", new Vector2(1, 0.5f), new Vector2(-6, 2), new Vector2(34, 34), CoachNext);
+
+            // the barber calls out each finished step in big letters, with a little two-note chime
+            _pop = Label(_safe, "", 30, Cream, TextAnchor.MiddleCenter, 1f, FontStyle.Bold);
+            Place(_pop.rectTransform, top, new Vector2(0, -62), new Vector2(500, 40));
+            _pop.gameObject.AddComponent<Outline>().effectDistance = new Vector2(1.5f, -1.5f);
+            _pop.gameObject.SetActive(false);
+            _chime = gameObject.AddComponent<AudioSource>();
+            _chime.playOnAwake = false;
+            _chime.clip = Chime();
+
+            _tag = Block(_safe, new Color(1f, 0.90f, 0.20f, 0.96f));
+            _tag.anchorMin = _tag.anchorMax = new Vector2(0.5f, 0.5f);
+            _tag.pivot = new Vector2(0f, 0.5f);
+            _tag.sizeDelta = new Vector2(96, 22);
+            _tag.GetComponent<Image>().raycastTarget = false;
+            _tagText = Label(_tag, "", 11, Coal, TextAnchor.MiddleCenter, 0f, FontStyle.Bold);
+            Stretch(_tagText.rectTransform);
+        }
+
+        static AudioClip Chime()
+        {
+            const int rate = 44100;
+            var data = new float[rate * 2 / 5];
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = i / (float)rate, since = t < 0.11f ? t : t - 0.11f;
+                data[i] = Mathf.Sin(2f * Mathf.PI * (t < 0.11f ? 880f : 1320f) * t) * Mathf.Exp(-since * 11f) * Mathf.Min(1f, since * 300f) * 0.25f;
+            }
+            var clip = AudioClip.Create("step done", data.Length, 1, rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        void CoachNext()
+        {
+            var coach = _app.Coach;
+            if (!coach.Finished) { _app.CoachGo(coach.Index + 1); return; }
+            if (_app.TargetIndex == FadeStyle.Buzz && Career.Mode == GameMode.Practice) _app.SelectTarget(1);   // straight on to the first fade
+            else _app.Score();
+        }
+
+        void RefreshCoach()
+        {
+            bool on = _app.Coaching;
+            _coach.gameObject.SetActive(on);
+            _pop.gameObject.SetActive(on && Time.unscaledTime < _flash);
+            _tag.gameObject.SetActive(false);
+            if (!on) return;
+            var coach = _app.Coach;
+            var step = coach.Current;
+            if (_advances != _app.CoachAdvances)
+            {
+                _advances = _app.CoachAdvances;
+                _flash = Time.unscaledTime + 1.8f;
+                if (_app.Feedback.Sound) _chime.Play();
+            }
+            bool flash = Time.unscaledTime < _flash;
+            _coachTitle.text = coach.Finished ? (step.Everywhere ? "CLEAN BUZZ" : "FADE DONE") : $"{coach.Index + 1}/{coach.Steps.Count}  {step.name}";
+            _coachTitle.color = flash ? Burnt : Cream;
+            _coachHint.text = !coach.Finished ? step.say
+                            : _app.TargetIndex == FadeStyle.Buzz && Career.Mode == GameMode.Practice ? "Tap > for your first fade" : "Tap > to see your score";
+            if (flash)
+            {
+                // drops in a size up, then settles
+                float since = 1.8f - (_flash - Time.unscaledTime);
+                _pop.text = _app.LastDone;
+                _pop.rectTransform.localScale = Vector3.one * (1f + 0.35f * Mathf.Clamp01(1f - since * 5f));
+                _pop.color = new Color(1f, 0.90f, 0.20f, Mathf.Clamp01((_flash - Time.unscaledTime) * 3f));
+            }
+            _coachBar.sizeDelta = new Vector2(330f * (coach.Finished ? 1f : coach.Progress), 0f);
+            if (coach.Finished || step.Everywhere) return;
+
+            // hang the tag on the line, on whichever edge of the head is to the right of the screen
+            var camera = _app.Orbit.Camera;
+            var right = Vector3.ProjectOnPlane(camera.transform.right, Vector3.up).normalized;
+            var centre = new Vector3(0f, _app.Head.eyeY + step.height, 0.01f);
+            if (!_app.HeadCollider.Raycast(new Ray(centre + right * 0.4f, -right), out var hit, 1f)) return;
+            var screen = camera.WorldToScreenPoint(hit.point);
+            if (screen.z <= 0f || !RectTransformUtility.ScreenPointToLocalPointInRectangle(_safe, screen, null, out var local)) return;
+            _tag.gameObject.SetActive(true);
+            _tag.anchoredPosition = local + new Vector2(14f, 0f) - _safe.rect.center;
+            _tagText.text = step.guard == 0 ? "0 " + step.lever.ToString().ToUpper() + " LINE" : "GUARD " + ClipperSettings.GuardNames[step.guard] + " LINE";
         }
 
         void BuildRail()
@@ -192,7 +300,7 @@ namespace FadeDistrict
         {
             _actions = Rect("actions", _safe);
             TextRow(_actions, 0, 74, "UNDO", () => _app.Field.Undo());
-            TextRow(_actions, 1, 74, "GUIDES", () => _app.ShowGuides = !_app.ShowGuides, () => _app.ShowGuides);
+            TextRow(_actions, 1, 74, "GUIDES", () => _app.ToggleGuides(), () => _app.ShowGuides);
             TextRow(_actions, 2, 74, "TURN", () => _app.Controls.RotateOnly = !_app.Controls.RotateOnly, () => _app.Controls.RotateOnly);
             TextRow(_actions, 3, 74, "SCORE", () => _app.Score());
             TextRow(_actions, 4, 74, "MENU", () => ShowMenu(!_menu.gameObject.activeSelf), () => _menu.gameObject.activeSelf);
@@ -203,8 +311,9 @@ namespace FadeDistrict
             edge.offsetMin = Vector2.zero; edge.offsetMax = new Vector2(2, 0);
             int row = 0;
             void Item(string name, Action run, Func<bool> on = null) => TextRow(_menu, row++, 114, name, run, on);
+            Item("HOME", () => ShowHome(true));
             Item("NEXT CUT", () => { NextTarget(); ShowMenu(false); });
-            Item("NEXT CUSTOMER", () => _app.NextCustomer());
+            Item("NEXT CUSTOMER", () => { if (Career.Mode != GameMode.Career) _app.NextCustomer(); });
             Item("RESET", () => { _app.ResetHaircut(); ShowMenu(false); });
             Item("LENGTH MAP", () => { _app.ShowLengthMap = !_app.ShowLengthMap; _app.ShowMistakes = false; }, () => _app.ShowLengthMap);
             Item("SOUND", () => _app.Feedback.Sound = !_app.Feedback.Sound, () => _app.Feedback.Sound);
@@ -272,7 +381,7 @@ namespace FadeDistrict
             var top = new Vector2(0.5f, 1);
             _results = Block(_safe, Plate);
             // off to one side, so the head stays visible behind the verdict
-            Place(_results, new Vector2(0.5f, 0.5f), new Vector2(210, 22), new Vector2(196, 304));
+            Place(_results, new Vector2(0.5f, 0.5f), new Vector2(210, 4), new Vector2(196, 340));
             var edge = Block(_results, Copper);
             Place(edge, top, Vector2.zero, new Vector2(196, 2));
             _resultTitle = Label(_results, "", 26, Copper, TextAnchor.MiddleCenter, 1f, FontStyle.Bold);
@@ -290,6 +399,16 @@ namespace FadeDistrict
             });
             Framed(_results, "BEFORE & AFTER", top, new Vector2(0, -232), new Vector2(160, 30), ShowCompare);
             Framed(_results, "KEEP CUTTING", top, new Vector2(0, -268), new Vector2(160, 30), () => { _app.CloseReport(); _app.ShowMistakes = false; });
+            var onward = Framed(_results, "HOME", top, new Vector2(0, -304), new Vector2(160, 30), () =>
+            {
+                if (CareerPassed) _app.StartCareer(Career.Level + 1);
+                else ShowHome(true);
+            });
+            _refresh.Add(() =>
+            {
+                onward.label.text = CareerPassed ? "NEXT CLIENT" : "HOME";
+                onward.fill.color = CareerPassed ? Burnt : Coal;
+            });
             _results.gameObject.SetActive(false);
         }
 
@@ -321,8 +440,12 @@ namespace FadeDistrict
             _compare.gameObject.SetActive(true);
         }
 
+        bool CareerPassed => Career.Mode == GameMode.Career && _app.Report != null && _app.Report.Stars >= Career.PassStars
+                             && Career.Level + 1 < Career.Levels.Length;
+
         void NextTarget()
         {
+            if (Career.Mode == GameMode.Career) return;      // the client has asked for this one
             int next = _app.TargetIndex + 1;
             _app.SelectTarget(next >= FadeStyle.All.Length ? -1 : next);
             ShowLarge(false);
@@ -345,7 +468,7 @@ namespace FadeDistrict
             _toolPlate.Mirrored = left;
             Place(_refs, new Vector2(other, 1), new Vector2(Toward(other, 14), -60), new Vector2(61, 156));
             Place(_actions, new Vector2(other, 0), new Vector2(Toward(other, 16), 10), new Vector2(74, 150));
-            Place(_menu, new Vector2(other, 0), new Vector2(Toward(other, 92), 62), new Vector2(128, 278));
+            Place(_menu, new Vector2(other, 0), new Vector2(Toward(other, 92), 62), new Vector2(128, 308));
 
             _rail.anchorMin = Vector2.zero; _rail.anchorMax = new Vector2(1, 0); _rail.pivot = new Vector2(0.5f, 0);
             _rail.offsetMin = new Vector2(left ? 74 : 170, 0);
@@ -394,6 +517,7 @@ namespace FadeDistrict
         void Update()
         {
             Refresh();
+            RefreshCoach();
             float ms = Time.unscaledDeltaTime * 1000f;
             _sum += ms;
             _frames++;

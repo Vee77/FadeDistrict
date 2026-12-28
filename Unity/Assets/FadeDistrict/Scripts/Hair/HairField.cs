@@ -9,6 +9,8 @@ namespace FadeDistrict
         public Vector3 centre, normal, across, along;
         public float halfWidth, halfDepth, length;
         public bool crisp;            // a bare blade: no rounded guard edge
+        public bool limited;          // line lock: nothing above 'ceiling' is cut
+        public float ceiling, above;  // head-space height, and the longer length the cut blends into there
     }
 
     /// <summary>
@@ -22,6 +24,7 @@ namespace FadeDistrict
         const float EdgeSoft = 0.0028f;   // the rounded sides of a guard
         const float EdgeLift = 0.0016f;   // extra length left at the very side of the blade
         const int UndoLimit = 40;
+        const float Feather = 0.004f;
 
         public readonly float[] Length = new float[Size * Size];
         public readonly float[] Density = new float[Size * Size];
@@ -290,6 +293,13 @@ namespace FadeDistrict
 
                 float edge = Mathf.Clamp01(1f + sd / EdgeSoft);
                 float target = s.length + (s.crisp ? 0f : edge * edge * EdgeLift);
+                if (s.limited)
+                {
+                    // a soft step across the line, so neighbouring guards blend
+                    float over = Mathf.Clamp01((_pos[i].y - s.ceiling + Feather) / (2f * Feather));
+                    if (over >= 1f) continue;
+                    target = Mathf.Max(target, Mathf.Lerp(s.length, s.above, Mathf.SmoothStep(0f, 1f, over)));
+                }
                 float old = Length[i];
                 if (old <= target) continue;
 

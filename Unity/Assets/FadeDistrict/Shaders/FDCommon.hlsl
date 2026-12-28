@@ -53,13 +53,18 @@ float FDMainShadow(float3 positionWS)
 #endif
 }
 
-// Practice guides: heights where the target fade leaves bare skin, is half way, and reaches the weight line.
-float4 _FDGuide;      // y values, w = on
+// Coach: the line of the current step, and the hair below it that is still too long.
+float4 _FDGuide;      // x line height, y wanted length (m), w = on
 float FDGuideLine(float3 p, float width)
 {
-    if (_FDGuide.w < 0.5 || p.z < -0.055) return 0;
-    float d = min(abs(p.y - _FDGuide.x), min(abs(p.y - _FDGuide.y), abs(p.y - _FDGuide.z)));
-    return 1 - smoothstep(width * 0.5, width, d);
+    if (_FDGuide.w < 0.5) return 0;
+    return 1 - smoothstep(width * 0.6, width, abs(p.y - _FDGuide.x));
+}
+
+float FDStillToCut(float3 p, float len)
+{
+    if (_FDGuide.w < 0.5 || p.y > _FDGuide.x - 0.001) return 0;
+    return smoothstep(0.0016, 0.0024, len - _FDGuide.y);
 }
 
 // Allowed range of the target haircut, for the mistake view.

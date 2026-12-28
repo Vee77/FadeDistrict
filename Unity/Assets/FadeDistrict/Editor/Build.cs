@@ -95,6 +95,20 @@ namespace FadeDistrict.EditorTools
             if (report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
         }
 
+        /// <summary>A second Windows build, so testing works while the main one is open.</summary>
+        public static void BuildCheck()
+        {
+            Setup();
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = "../Builds/Check/FadeDistrict.exe",
+                target = BuildTarget.StandaloneWindows64
+            });
+            Debug.Log($"FDBUILD {report.summary.result} errors={report.summary.totalErrors}");
+            if (report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+
         /// <summary>Writes the Xcode project. A Mac compiles it; signing happens later on the PC.</summary>
         public static void ExportIOS()
         {

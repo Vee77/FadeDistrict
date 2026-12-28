@@ -35,7 +35,7 @@ Shader "FadeDistrict/Hair"
             float _Width;
             float _FDShowMap, _FDCurl;
 
-            struct V { float4 positionCS : SV_POSITION; float3 ws : TEXCOORD0; float3 tangent : TEXCOORD1; float3 n : TEXCOORD2; float2 tr : TEXCOORD3; float2 look : TEXCOORD4; float guide : TEXCOORD5; };
+            struct V { float4 positionCS : SV_POSITION; float3 ws : TEXCOORD0; float3 tangent : TEXCOORD1; float3 n : TEXCOORD2; float2 tr : TEXCOORD3; float2 look : TEXCOORD4; float guide : TEXCOORD5; float todo : TEXCOORD6; };
 
             float3 Curve(float3 root, float3 d0, float3 d1, float3 clump, float len, float t)
             {
@@ -103,7 +103,8 @@ Shader "FadeDistrict/Hair"
                 o.n = TransformObjectToWorldNormal(s.normal);
                 o.tr = float2(t, s.rand);
                 o.look = float2(saturate(len / 0.012), lerp(0.47, s.lock_, saturate((len - 0.013) / 0.022)));   // freshly cut hair is even
-                o.guide = FDGuideLine(s.root, 0.0006);
+                o.guide = FDGuideLine(s.root, 0.0022);
+                o.todo = FDStillToCut(s.root, FDHairLength(float2(s.u, s.v)));
                 return o;
             }
 
@@ -132,7 +133,8 @@ Shader "FadeDistrict/Hair"
                            + key.color * facing * shade * occlusion * (spec1 + spec2 * base * 6);
                 float rim = pow(1 - saturate(dot(n, view)), 2) * saturate(dot(n, _FDRimDir.xyz) * 0.5 + 0.5);
                 col += rim * _FDRimColor.rgb * (base * 2 + 0.015) * i.tr.x;
-                col = lerp(col, float3(0.30, 0.55, 0.75), i.guide * 0.55);
+                col = lerp(col, float3(1.0, 0.33, 0.02), i.todo * 0.55);
+                col = lerp(col, float3(1.0, 0.90, 0.20), i.guide * 0.95);
                 return float4(col, 1);
             }
             ENDHLSL

@@ -31,6 +31,13 @@ namespace FadeDistrict
         public int TargetIndex { get; private set; } = -1;
         public ScoreReport Report { get; private set; }
         public bool ShowGuides, ShowMistakes;
+        public FadeCoach Coach { get; private set; }
+        /// <summary>The coach is leading: guides on, a cut asked for, and nothing else on screen.</summary>
+        public bool Coaching => ShowGuides && Coach != null && Report == null && !ShowMistakes && !ShowLengthMap;
+        public int CoachAdvances { get; private set; }     // the screen calls it out when this goes up
+        public string LastDone { get; private set; }
+        const string FirstDone = "fd.firstDone";           // the first cut ever is an easy buzz
+        float _measureAt;
 
         GraphicsBuffer _low, _high;
         System.Collections.Generic.List<int[]> _columns;
@@ -51,10 +58,62 @@ namespace FadeDistrict
                 Preview.Show(Target);
             }
             if (freshHead) ResetHaircut();
+            StartCoach();
+        }
+
+        void StartCoach()
+        {
+            Coach = Target == null ? null : new FadeCoach(Target.Style, Field, Head.eyeY);
+            if (Coach == null) return;
+            while (!Coach.Finished && Coach.Advance()) { }        // skip what is already cut
+            PickStepTool();
+        }
+
+        public void CoachGo(int index)
+        {
+            if (Coach == null) return;
+            Coach.Go(index);
+            PickStepTool();
+        }
+
+        void PickStepTool()
+        {
+            if (!ShowGuides) return;
+            var s = Clipper.Settings;
+            var step = Coach.Current;
+            s.guard = step.guard;
+            s.lever = step.lever;
+            s.trimmer = false;
+            s.scoop = false;
+        }
+
+        public void ToggleGuides()
+        {
+            ShowGuides = !ShowGuides;
+            if (ShowGuides && Coach != null) { Coach.Measure(); PickStepTool(); }
+        }
+
+        void RunCoach()
+        {
+            Clipper.Limited = Coaching && !Clipper.Settings.trimmer && !Coach.Current.Everywhere;
+            if (Clipper.Limited)
+            {
+                Clipper.Ceiling = Head.eyeY + Coach.Current.height;
+                Clipper.Above = Coach.Current.above;
+            }
+            if (!Coaching || Clipper.IsDown || Time.unscaledTime < _measureAt) return;
+            _measureAt = Time.unscaledTime + 0.25f;
+            Coach.Measure();
+            var finishing = Coach.Current;
+            if (!Coach.Advance()) return;
+            LastDone = finishing.done;
+            CoachAdvances++;
+            if (Coach.Finished && !Testing) PlayerPrefs.SetInt(FirstDone, 1);
+            if (!Coach.Finished) PickStepTool();
         }
 
         static bool _started_once;
-        static bool Testing => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-autotest") >= 0;
+        public static bool Testing => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-autotest") >= 0;
 
         void Save()
         {
@@ -64,6 +123,38 @@ namespace FadeDistrict
         void OnApplicationPause(bool paused) { if (paused) Save(); }
         void OnApplicationFocus(bool focused) { if (!focused) Save(); }
         void OnApplicationQuit() => Save();
+
+        static int? _pendingStyle;              // set while the scene reloads for another man
+        public bool HasPendingCut => _pendingStyle.HasValue;
+        public int CustomerIndex_ => CustomerIndex;
+
+        /// <summary>Seats a man and starts a cut from the home screen.</summary>
+        public void StartCut(GameMode mode, int customer, int style)
+        {
+            Career.Mode = mode;
+            if (!Testing) PlayerPrefs.SetInt("fd.firstDone", 1);      // they have chosen for themselves now
+            if (customer == CustomerIndex)
+            {
+                ShowGuides = mode != GameMode.FreeCut;
+                SelectTarget(style);
+                Ui.ShowHome(false);
+                return;
+            }
+            _pendingStyle = style;
+            CustomerIndex = customer;
+            Field = null;
+            if (!Testing) ChairSave.Forget();
+            UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+        }
+
+        public void StartCareer(int level)
+        {
+            Career.Level = level;
+            var (customer, style) = Career.Levels[level];
+            StartCut(GameMode.Career, customer, style);
+        }
+
+        public PracticeUI Ui { get; private set; }
 
         public void NextCustomer()
         {
@@ -77,6 +168,7 @@ namespace FadeDistrict
         public void ResetHaircut()
         {
             Field.ResetHaircut();
+            if (Coach != null) CoachGo(0);
             Report = null;
             ShowMistakes = false;
             _started = Time.time;
@@ -87,6 +179,7 @@ namespace FadeDistrict
             if (Target == null) return;
             _columns ??= TargetHaircut.SampleColumns(HeadCollider, Head.eyeY);
             Report = Target.Judge(_columns, Time.time - _started);
+            if (Career.Mode == GameMode.Career) Career.Record(Career.Level, Report.Stars);
         }
 
         public void CloseReport() => Report = null;
@@ -161,9 +254,16 @@ namespace FadeDistrict
             Preview.Init(this, _previewParts);
             Orbit.Camera.cullingMask = ~(1 << TargetPreview.Layer);
             RenderPipelineManager.beginCameraRendering += LightFor;
-            gameObject.AddComponent<PracticeUI>().Init(this);
-            SelectTarget(saved != null ? savedStyle : who.usualCut, false);
-            if (saved != null) { Field.Restore(saved); Debug.Log($"FDSAVE restored {Customer.name}"); }
+            Ui = gameObject.AddComponent<PracticeUI>();
+            Ui.Init(this);
+            bool first = !Testing && PlayerPrefs.GetInt(FirstDone, 0) == 0;
+            if (first && savedStyle != FadeStyle.Buzz) saved = null;
+            int? pending = _pendingStyle;
+            _pendingStyle = null;
+            SelectTarget(pending ?? (saved != null ? savedStyle : first ? FadeStyle.Buzz : who.usualCut), false);
+            ShowGuides = !Testing && !(Career.Mode == GameMode.FreeCut && (pending.HasValue || saved != null));
+            if (ShowGuides) StartCoach();
+            if (saved != null) { Field.Restore(saved); StartCoach(); Debug.Log($"FDSAVE restored {Customer.name}"); }
             AutoTest.AttachIfRequested(this);
         }
 
@@ -300,9 +400,10 @@ namespace FadeDistrict
             Shader.SetGlobalColor("_FDFillColor", new Color(0.33f, 0.37f, 0.46f));
             Shader.SetGlobalColor("_FDRimColor", new Color(0.85f, 0.66f, 0.45f));
             Shader.SetGlobalFloat("_FDShowMap", ShowMistakes && Target != null ? 2f : ShowLengthMap ? 1f : 0f);
-            var style = Target?.Style;
-            Shader.SetGlobalVector("_FDGuide", style == null || !ShowGuides ? Vector4.zero
-                : new Vector4(Head.eyeY + style.skinLine, Head.eyeY + (style.skinLine + style.weightLine) * 0.5f, Head.eyeY + style.weightLine, 1f));
+            RunCoach();
+            // line height, wanted length, and whether to draw them
+            Shader.SetGlobalVector("_FDGuide", !Coaching || Coach.Finished ? Vector4.zero
+                : new Vector4(Coach.Current.Everywhere ? 10f : Head.eyeY + Coach.Current.height, Coach.Current.length, 0f, 1f));
             UpdateBrushVisuals();
             Hair.Upload();
             Hair.Draw(Orbit.Camera);

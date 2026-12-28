@@ -35,13 +35,8 @@ namespace FadeDistrict
             EnhancedTouchSupport.Enable();
         }
 
-        /// <summary>On touch screens the blade sits above and beside the fingertip so it can be seen.</summary>
-        Vector2 ToolPoint(Vector2 finger, bool touch)
-        {
-            if (!touch) return finger;
-            float unit = Screen.height / 390f;
-            return finger + new Vector2((_app.LeftHanded ? 16f : -16f) * unit, 46f * unit);
-        }
+        /// <summary>The blade cuts exactly where the finger touches, on screen and mouse alike.</summary>
+        Vector2 ToolPoint(Vector2 finger, bool touch) => finger;
 
         bool OverUI(Vector2 screen)
         {
@@ -166,8 +161,8 @@ namespace FadeDistrict
             if (_mode != Mode.Cutting) return;
 
             Vector2 target = ToolPoint(finger, touch);
-            // precision mode gears the hand down
-            if (_app.Clipper.Settings.precision) target = _cutPos + (ToolPoint(finger, touch) - ToolPoint(_lastPos, touch)) * 0.4f;
+            // precision mode gears the mouse down; a finger always cuts where it touches
+            if (!touch && _app.Clipper.Settings.precision) target = _cutPos + (ToolPoint(finger, touch) - ToolPoint(_lastPos, touch)) * 0.4f;
             _lastPos = finger;
 
             // walk along the screen path so a fast swipe still follows the curve of the head

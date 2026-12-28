@@ -28,6 +28,10 @@ namespace FadeDistrict
         readonly HairField _field;
         public readonly ClipperSettings Settings = new();
 
+        /// <summary>Set by the coach: cuts stay under this head-space height.</summary>
+        public bool Limited;
+        public float Ceiling, Above;
+
         Vector3 _last, _startPoint, _travel;
         bool _down;
 
@@ -108,7 +112,8 @@ namespace FadeDistrict
             var stamp = new CutStamp
             {
                 centre = p, normal = n, across = Across, along = Along,
-                halfWidth = Settings.HalfWidth, halfDepth = Settings.HalfDepth, length = length, crisp = Settings.trimmer
+                halfWidth = Settings.HalfWidth, halfDepth = Settings.HalfDepth, length = length, crisp = Settings.trimmer,
+                limited = Limited, ceiling = Ceiling, above = Mathf.Max(Above, length)
             };
             if (_field.Apply(stamp, out var where, out var removed) > 0)
             {

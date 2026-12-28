@@ -8,18 +8,22 @@ namespace FadeDistrict
     {
         public string name, request;
         public float skinLine, weightLine;       // where bare skin ends, and where the fade reaches the sides length
+        public float buzzMm;                     // over zero: one length all over, no fade
         public const float SkinMm = 0.5f, SideMm = 8f, TopMm = 16f;
+        public const int Buzz = 3;               // where the buzz cut sits in All
 
         public static readonly FadeStyle[] All =
         {
             new() { name = "Low fade",  request = "Low skin fade, keep it full. Guard 5 on top.",  skinLine = -0.030f, weightLine = 0.024f },
             new() { name = "Mid fade",  request = "Mid skin fade, clean blend. Guard 5 on top.",   skinLine =  0.000f, weightLine = 0.050f },
-            new() { name = "High fade", request = "High skin fade, nice and tight. Guard 5 on top.", skinLine = 0.026f, weightLine = 0.072f }
+            new() { name = "High fade", request = "High skin fade, nice and tight. Guard 5 on top.", skinLine = 0.026f, weightLine = 0.072f },
+            new() { name = "Buzz cut",  request = "Buzz cut, nice and easy. Guard 2 all over.", buzzMm = 6f }
         };
 
         /// <summary>Hair length in metres wanted at a height above eye level.</summary>
         public float LengthAt(float height)
         {
+            if (buzzMm > 0f) return buzzMm * 0.001f;
             float t = Mathf.Clamp01((height - skinLine) / (weightLine - skinLine));
             // equal visual steps: length grows by a ratio, not by a fixed amount
             float mm = SkinMm * Mathf.Pow(SideMm / SkinMm, Mathf.Pow(t, 0.75f));

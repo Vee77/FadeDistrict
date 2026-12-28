@@ -123,12 +123,90 @@ namespace FadeDistrict
             Check("reset can be undone", Same(snapshot, field.Length), "");
             field.ResetHaircut();
 
+            yield return Coach();
             yield return Controls();
             var path = Path.Combine(_dir, "report.txt");
             File.WriteAllText(path, _report.ToString());
             var tour = new GameObject("customer tour").AddComponent<CustomerTour>();
             tour.folder = _dir;
             tour.report = path;
+        }
+
+        /// <summary>The step-by-step coach: the line holds, and following every step gives a good fade.</summary>
+        IEnumerator Coach()
+        {
+            var field = _app.Field;
+            var clipper = _app.Clipper;
+            _app.ShowGuides = true;
+            _app.SelectTarget(1);
+            var coach = _app.Coach;
+            yield return Shot("30_coach_start", 90f, 4f, 0.70f);
+            _app.CoachGo(3);
+            yield return Shot("31_coach_line", 90f, 4f, 0.70f);
+
+            float eye = _app.Head.eyeY;
+            clipper.Limited = true; clipper.Ceiling = eye + coach.Current.height; clipper.Above = coach.Current.above;
+            var before = (float[])field.Length.Clone();
+            field.BeginStroke();
+            var stamp = new CutStamp { centre = new Vector3(0, eye + coach.Current.height, 0.05f), normal = Vector3.forward, across = Vector3.right, along = Vector3.up, halfWidth = 0.05f, halfDepth = 0.05f, length = 0.001f, limited = true, ceiling = clipper.Ceiling, above = 0.001f };
+            for (float x = -0.08f; x <= 0.08f; x += 0.02f)
+                foreach (var dir in new[] { Vector3.right, Vector3.left, Vector3.back, Vector3.forward })
+                {
+                    stamp.centre = new Vector3(0, eye + coach.Current.height, 0) + dir * 0.08f + Vector3.up * x * 0.3f;
+                    stamp.normal = dir; stamp.across = Vector3.Cross(dir, Vector3.up).normalized;
+                    field.Apply(stamp, out _, out _);
+                }
+            field.EndStroke();
+            int above = 0, below = 0;
+            for (int i = 0; i < before.Length; i++)
+            {
+                if (field.Length[i] >= before[i]) continue;
+                if (field.Position(i).y > clipper.Ceiling + 0.0045f) above++; else below++;
+            }
+            Check("coach: the clipper cannot cut above the line", above == 0 && below > 100, $"above {above} below {below}");
+            field.Undo();
+
+            _app.SelectTarget(1);
+            coach = _app.Coach;
+            for (int step = 0; step < coach.Steps.Count; step++)
+            {
+                _app.CoachGo(step);
+                var now = coach.Current;
+                var wanted = new float[field.Length.Length];
+                for (int i = 0; i < wanted.Length; i++)
+                {
+                    float over = now.Everywhere ? 0f : Mathf.Clamp01((field.Position(i).y - eye - now.height + 0.004f) / 0.008f);
+                    wanted[i] = over >= 1f ? 1f : Mathf.Lerp(now.length, now.above, Mathf.SmoothStep(0f, 1f, over));
+                }
+                field.ShortenTo(wanted, p => true);
+                coach.Measure();
+                Check($"coach: step {step + 1} counts as done when cut", coach.Progress >= 1f, $"{coach.Progress:P0}");
+            }
+            _app.Score();
+            Check("coach: following every step scores well on the mid fade", _app.Report.overall >= 70, Line(_app.Report));
+            _app.CloseReport();
+            yield return Shot("32_coach_result", 90f, 4f, 0.70f);
+            _app.SelectTarget(FadeStyle.Buzz);
+            coach = _app.Coach;
+            Check("coach: the buzz cut is one easy step", coach.Steps.Count == 1 && !coach.Finished, $"{coach.Steps.Count}");
+            yield return Shot("33_buzz_start", 40f, 8f, 0.70f);
+            var buzzed = new float[field.Length.Length];
+            for (int i = 0; i < buzzed.Length; i++) buzzed[i] = 0.006f;
+            field.ShortenTo(buzzed, p => true);
+            float waited = 0f;
+            while (!coach.Finished && waited < 3f) { waited += Time.unscaledDeltaTime; yield return null; }
+            Check("coach: the finished step is called out", coach.Finished && !string.IsNullOrEmpty(_app.LastDone), _app.LastDone);
+            yield return Shot("34_buzz_done", 40f, 8f, 0.70f);
+            _app.Score();
+            Check("coach: a finished buzz scores well", _app.Report.overall >= 80, Line(_app.Report));
+            _app.CloseReport();
+            _app.ShowGuides = false;
+            _app.SelectTarget(1);
+
+            _app.Ui.ShowHome(true);
+            Check("home: it opens", _app.Ui.HomeOpen, "");
+            yield return Shot("35_home", 40f, 8f, 0.70f);
+            _app.Ui.ShowHome(false);
         }
 
         IEnumerator Shot(string name, float yaw, float pitch, float distance)
@@ -357,8 +435,7 @@ namespace FadeDistrict
         /// <summary>Where the finger must be for the blade to sit on a screen point.</summary>
         Vector2 FingerFor(Vector2 blade)
         {
-            float unit = Screen.height / 390f;
-            return blade - new Vector2((_app.LeftHanded ? 16f : -16f) * unit, 46f * unit);
+            return blade;
         }
 
         IEnumerator Controls()

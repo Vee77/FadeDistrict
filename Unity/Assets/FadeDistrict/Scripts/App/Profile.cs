@@ -1,0 +1,72 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace FadeDistrict
+{
+    /// <summary>
+    /// The barber's money and name: chapter one, fresh out of school. Game money only. Kept in memory during the
+    /// automated test so it never touches a real player's save.
+    /// </summary>
+    public static class Profile
+    {
+        public const int StartCash = 250, StartDebt = 8500, LoanPayment = 50;
+
+        static readonly Dictionary<string, int> _test = new();
+
+        static int Get(string key, int fallback) =>
+            FadeApp.Testing ? (_test.TryGetValue(key, out var v) ? v : fallback) : PlayerPrefs.GetInt("fd.p1." + key, fallback);
+
+        static void Set(string key, int value)
+        {
+            if (FadeApp.Testing) _test[key] = value;
+            else PlayerPrefs.SetInt("fd.p1." + key, value);
+        }
+
+        public static int Cash => Get("cash", StartCash);
+        public static int Debt => Get("debt", StartDebt);
+        public static int Reputation => Get("rep", 0);
+        public static int Clients => Get("clients", 0);
+        public static int Earned => Get("earned", 0);
+        public static int FiveStars => Get("five", 0);
+
+        /// <summary>A client has just sat down: this job has not been paid for yet.</summary>
+        public static void OpenJob() => Set("job", 1);
+
+        /// <summary>Half the price of the cut (the shop keeps the rest), a tip for good work, and a name for it.</summary>
+        public static bool PayJob(ScoreReport report, FadeStyle style)
+        {
+            if (Get("job", 1) == 0 || report.Stars < Career.PassStars) return false;
+            int price = style.buzzMm > 0f ? 24 : 36;
+            report.pay = price / 2;
+            report.tip2 = report.Stars >= 5 ? 12 : report.Stars == 4 ? 6 : 0;
+            report.rep = report.Stars >= 5 ? 12 : report.Stars == 4 ? 7 : 4;
+            Set("job", 0);
+            Set("cash", Cash + report.pay + report.tip2);
+            Set("earned", Earned + report.pay + report.tip2);
+            Set("rep", Reputation + report.rep);
+            Set("clients", Clients + 1);
+            if (report.Stars >= 5) Set("five", FiveStars + 1);
+            if (!FadeApp.Testing) PlayerPrefs.Save();
+            return true;
+        }
+
+        public static bool PayLoan()
+        {
+            if (Cash < LoanPayment || Debt <= 0) return false;
+            int paid = Mathf.Min(LoanPayment, Debt);
+            Set("cash", Cash - paid);
+            Set("debt", Debt - paid);
+            if (!FadeApp.Testing) PlayerPrefs.Save();
+            return true;
+        }
+
+        /// <summary>Lou's list for a new barber.</summary>
+        public static (string what, bool done)[] Goals => new[]
+        {
+            ("Give your first haircut", Clients >= 1),
+            ($"Earn $100  ({Mathf.Min(Earned, 100)}/100)", Earned >= 100),
+            ("Get a five-star review", FiveStars >= 1),
+            ("Make a loan payment", Debt < StartDebt)
+        };
+    }
+}

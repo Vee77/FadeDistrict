@@ -26,7 +26,6 @@ namespace FadeDistrict
         int _advances;
         RectTransform _job, _safe, _tools, _refs, _actions, _menu, _rail, _lever, _large, _results, _compare, _stats;
         RawImage[] _shots;
-        ClippedPlate _toolPlate;
         CanvasGroup _leverGroup;
         Text _length, _jobName, _jobDetail, _statsText, _resultTitle, _resultBody;
         readonly List<Action> _refresh = new();
@@ -71,6 +70,7 @@ namespace FadeDistrict
             BuildCard();
             BuildResults();
             BuildCompare();
+            BuildMeter();
 
             _stats = Block(_safe, Plate);
             Place(_stats, new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(330, 42));
@@ -213,43 +213,41 @@ namespace FadeDistrict
                 var cell = Block(_rail, Clear);
                 cell.anchorMin = new Vector2(i / (float)n, 0); cell.anchorMax = new Vector2((i + 1f) / n, 1);
                 cell.offsetMin = cell.offsetMax = Vector2.zero;
+                var chosen = Rect("chosen", cell).gameObject.AddComponent<MetalFrame>();
+                chosen.raycastTarget = false;
+                Stretch(chosen.rectTransform);
+                chosen.rectTransform.offsetMin = new Vector2(2, 3);
+                chosen.rectTransform.offsetMax = new Vector2(-2, -3);
                 var teeth = Rect("teeth", cell).gameObject.AddComponent<CombTeeth>();
                 teeth.raycastTarget = false;
-                var tr = teeth.rectTransform;
-                tr.anchorMin = new Vector2(0, 1); tr.anchorMax = Vector2.one; tr.pivot = new Vector2(0.5f, 1);
-                var label = Label(cell, ClipperSettings.GuardNames[i], 17, Cream, TextAnchor.MiddleCenter);
+                Place(teeth.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -9), new Vector2(22, 17));
+                var label = Label(cell, ClipperSettings.GuardNames[i], 16, Cream, TextAnchor.LowerCenter, 0f, FontStyle.Bold);
                 Stretch(label.rectTransform);
-                label.rectTransform.offsetMax = new Vector2(0, -8);
+                label.rectTransform.offsetMin = new Vector2(0, 7);
                 Tap(cell, () => { s.guard = index; s.trimmer = false; _app.Brushing = false; });
                 _refresh.Add(() =>
                 {
                     bool on = !s.trimmer && s.guard == index;
+                    chosen.enabled = on;
                     label.color = on ? Bright : Cream;
-                    label.fontSize = on ? 22 : 17;
-                    label.fontStyle = on ? FontStyle.Bold : FontStyle.Normal;
                     teeth.color = on ? Bright : Metal;
-                    tr.offsetMin = new Vector2(6, on ? -14 : -10); tr.offsetMax = new Vector2(-6, -1);
                 });
             }
 
             _length = Label(_safe, "", 27, Cream, TextAnchor.LowerLeft, 0f, FontStyle.Bold);
 
-            _lever = Block(_safe, Metal);
+            _lever = Rect("lever", _safe);
             _leverGroup = _lever.gameObject.AddComponent<CanvasGroup>();
             var levers = new[] { ("OPEN", Lever.Open), ("HALF", Lever.Half), ("CLOSED", Lever.Closed) };
             for (int i = 0; i < 3; i++)
             {
                 var (name, value) = levers[i];
-                var segment = Block(_lever, Coal);
-                Place(segment, new Vector2(0, 0.5f), new Vector2(1 + i * 60, 0), new Vector2(60, 30));
-                var label = Label(segment, name, 10, Cream, TextAnchor.MiddleCenter, 1.4f);
-                Stretch(label.rectTransform);
-                var image = segment.GetComponent<Image>();
-                Tap(segment, () => { s.lever = value; _app.Brushing = false; });
+                var (plate, label) = Framed(_lever, name, new Vector2(0, 0.5f), new Vector2(i * 61, 0), new Vector2(60, 30),
+                                            () => { s.lever = value; _app.Brushing = false; });
                 _refresh.Add(() =>
                 {
                     bool on = s.lever == value;
-                    image.color = on ? Cream : Coal;
+                    plate.Lit = on;
                     label.color = on ? Coal : Cream;
                 });
             }
@@ -258,10 +256,7 @@ namespace FadeDistrict
         void BuildTools()
         {
             var s = _app.Clipper.Settings;
-            _toolPlate = Rect("tools", _safe).gameObject.AddComponent<ClippedPlate>();
-            _toolPlate.color = Plate;
-            _toolPlate.edge = Gold;
-            _tools = _toolPlate.rectTransform;
+            _tools = Rect("tools", _safe);
 
             Tool(0, "CLIPPER", Strokes.Clipper, () => { s.trimmer = false; _app.Brushing = false; }, () => !s.trimmer && !_app.Brushing);
             Tool(1, "TRIMMER", Strokes.Trimmer, () => { s.trimmer = true; _app.Brushing = false; }, () => s.trimmer && !_app.Brushing);
@@ -272,38 +267,34 @@ namespace FadeDistrict
 
         void Tool(int slot, string name, Vector2[][] icon, Action run, Func<bool> on)
         {
-            var cell = Block(_tools, Clear);
-            Place(cell, new Vector2(0.5f, 1), new Vector2(0, -12 - slot * 48), new Vector2(60, 48));
-            var glyph = Rect("icon", cell).gameObject.AddComponent<Strokes>();
+            var (plate, label) = Framed(_tools, name, new Vector2(0.5f, 1), new Vector2(0, -slot * 51), new Vector2(60, 48), run);
+            var glyph = Rect("icon", plate.transform).gameObject.AddComponent<Strokes>();
             glyph.paths = icon;
             glyph.raycastTarget = false;
             Place(glyph.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -7), new Vector2(23, 23));
-            var label = Label(cell, name, 8, Soft, TextAnchor.LowerCenter, 1.2f);
-            Place(label.rectTransform, new Vector2(0.5f, 0), new Vector2(0, 6), new Vector2(60, 10));
-            if (slot < 4)
-            {
-                var divider = Block(cell, Rule);
-                Place(divider, new Vector2(0.5f, 0), Vector2.zero, new Vector2(52, 1));
-            }
-            var fill = cell.GetComponent<Image>();
-            Tap(cell, run);
+            label.fontSize = 8;
+            label.alignment = TextAnchor.LowerCenter;
+            label.rectTransform.offsetMin = new Vector2(0, 7);
             _refresh.Add(() =>
             {
                 bool active = on();
-                fill.color = active ? Gold : Clear;
-                label.color = active ? Coal : Soft;
-                glyph.color = active ? Coal : Soft;
+                plate.Lit = active;
+                label.color = active ? Coal : Cream;
+                glyph.color = active ? Coal : Bright;
             });
         }
 
         void BuildActions()
         {
             _actions = Rect("actions", _safe);
-            TextRow(_actions, 0, 74, "UNDO", () => _app.Field.Undo());
-            TextRow(_actions, 1, 74, "GUIDES", () => _app.ToggleGuides(), () => _app.ShowGuides);
-            TextRow(_actions, 2, 74, "TURN", () => _app.Controls.RotateOnly = !_app.Controls.RotateOnly, () => _app.Controls.RotateOnly);
-            TextRow(_actions, 3, 74, "SCORE", () => _app.Score());
-            TextRow(_actions, 4, 74, "MENU", () => ShowMenu(!_menu.gameObject.activeSelf), () => _menu.gameObject.activeSelf);
+            Action(0, "UNDO", () => _app.Field.Undo());
+            Action(1, "GUIDES", () => _app.ToggleGuides(), () => _app.ShowGuides);
+            Action(2, "TURN", () => _app.Controls.RotateOnly = !_app.Controls.RotateOnly, () => _app.Controls.RotateOnly);
+            Action(3, "MENU", () => ShowMenu(!_menu.gameObject.activeSelf), () => _menu.gameObject.activeSelf);
+            var finish = Framed(_actions, "✓ FINISH", new Vector2(0, 1), new Vector2(0, -116), new Vector2(84, 36), () => _app.Score());
+            finish.fill.Lit = true;
+            finish.label.color = Coal;
+            finish.label.fontSize = 12;
 
             _menu = Panel(_safe);
             int row = 0;
@@ -319,6 +310,19 @@ namespace FadeDistrict
             Item("LEFT HAND", () => { _app.LeftHanded = !_app.LeftHanded; LayoutSides(); }, () => _app.LeftHanded);
             Item("STATS", () => _stats.gameObject.SetActive(!_stats.gameObject.activeSelf), () => _stats.gameObject.activeSelf);
             _menu.gameObject.SetActive(false);
+        }
+
+        void Action(int row, string name, Action run, Func<bool> on = null)
+        {
+            var (plate, label) = Framed(_actions, name, new Vector2(0, 1), new Vector2(0, -row * 29), new Vector2(84, 27), run);
+            label.fontSize = 10;
+            if (on == null) return;
+            _refresh.Add(() =>
+            {
+                bool active = on();
+                plate.Lit = active;
+                label.color = active ? Coal : Cream;
+            });
         }
 
         void ShowMenu(bool on) => _menu.gameObject.SetActive(on);
@@ -467,16 +471,16 @@ namespace FadeDistrict
             float tool = left ? 0f : 1f, other = 1f - tool;
             float Toward(float side, float x) => side > 0.5f ? -x : x;
 
-            Place(_tools, new Vector2(tool, 1), new Vector2(0, -66), new Vector2(60, 264));
-            _toolPlate.Mirrored = left;
+            Place(_tools, new Vector2(tool, 1), new Vector2(Toward(tool, 6), -68), new Vector2(60, 252));
+            Place(_meter, new Vector2(tool, 1), new Vector2(Toward(tool, 76), -68), new Vector2(96, 140));
             Place(_refs, new Vector2(other, 1), new Vector2(Toward(other, 14), -60), new Vector2(61, 156));
-            Place(_actions, new Vector2(other, 0), new Vector2(Toward(other, 16), 10), new Vector2(74, 150));
-            Place(_menu, new Vector2(other, 0), new Vector2(Toward(other, 92), 62), new Vector2(128, 308));
+            Place(_actions, new Vector2(other, 0), new Vector2(Toward(other, 12), 8), new Vector2(84, 152));
+            Place(_menu, new Vector2(other, 0), new Vector2(Toward(other, 102), 46), new Vector2(128, 308));
 
             _rail.anchorMin = Vector2.zero; _rail.anchorMax = new Vector2(1, 0); _rail.pivot = new Vector2(0.5f, 0);
-            _rail.offsetMin = new Vector2(left ? 74 : 170, 0);
-            _rail.offsetMax = new Vector2(left ? -170 : -74, 56);
-            Place(_length.rectTransform, new Vector2(other, 0), new Vector2(Toward(other, 170), 60), new Vector2(110, 30));
+            _rail.offsetMin = new Vector2(left ? 74 : 180, 0);
+            _rail.offsetMax = new Vector2(left ? -180 : -74, 56);
+            Place(_length.rectTransform, new Vector2(other, 0), new Vector2(Toward(other, 180), 60), new Vector2(110, 30));
             _length.alignment = left ? TextAnchor.LowerRight : TextAnchor.LowerLeft;
             Place(_lever, new Vector2(tool, 0), new Vector2(Toward(tool, 74), 62), new Vector2(182, 32));
         }
@@ -532,6 +536,7 @@ namespace FadeDistrict
             Refresh();
             RefreshCoach();
             RunSplash();
+            RunMeter();
             float ms = Time.unscaledDeltaTime * 1000f;
             _sum += ms;
             _frames++;

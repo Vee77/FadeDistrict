@@ -35,6 +35,13 @@ namespace FadeDistrict
             t._dir = args[i + 1];
         }
 
+        /// <summary>Silent from before the first frame.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Quiet()
+        {
+            if (FadeApp.Testing) AudioListener.volume = 0f;
+        }
+
         IEnumerator Start()
         {
             Application.runInBackground = true;
@@ -88,6 +95,7 @@ namespace FadeDistrict
             yield return Targets();
             yield return Sweeping();
             yield return Splash();
+            Money();
             yield return Tools();
             yield return Eyes();
 
@@ -366,10 +374,24 @@ namespace FadeDistrict
         }
 
         /// <summary>Pictures of the tools on the head, and a recording of what they sound like.</summary>
+        void Money()
+        {
+            int cash = Profile.Cash, debt = Profile.Debt;
+            var good = new ScoreReport { overall = 95 };
+            Profile.OpenJob();
+            bool paid = Profile.PayJob(good, FadeStyle.All[1]);
+            bool again = Profile.PayJob(good, FadeStyle.All[1]);
+            Check("money: a good job pays once", paid && !again && Profile.Cash == cash + 30, $"cash {cash} to {Profile.Cash}");
+            Check("money: a loan payment moves cash to debt", Profile.PayLoan() && Profile.Debt == debt - 50 && Profile.Cash == cash - 20,
+                  $"debt {Profile.Debt}, cash {Profile.Cash}");
+        }
+
         IEnumerator Splash()
         {
             _app.SelectTarget(1, false);
             _app.Score();
+            Profile.OpenJob();
+            Profile.PayJob(_app.Report, FadeStyle.All[1]);
             _app.Ui.ShowSplash(_app.Report);
             yield return new WaitForSeconds(0.6f);
             Check("splash: mission completed comes up", _app.Ui.SplashOpen, $"score {_app.Report.overall}");

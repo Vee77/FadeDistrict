@@ -37,6 +37,7 @@ namespace FadeDistrict
         public int overall, accuracy, blend, symmetry;
         public float longShare, shortShare, seconds;
         public string tip;
+        public int pay, tip2, rep;                // what a career job earned: commission, tip, reputation
         public int Stars => overall >= 90 ? 5 : overall >= 78 ? 4 : overall >= 62 ? 3 : overall >= 45 ? 2 : 1;
     }
 
@@ -96,13 +97,13 @@ namespace FadeDistrict
             return columns;
         }
 
-        public ScoreReport Judge(List<int[]> columns, float seconds)
+        public ScoreReport Judge(List<int[]> columns, float seconds, int stride = 1)
         {
             var length = _field.Length;
             float total = 0f, good = 0f, tooLong = 0f, tooShort = 0f;
             var longAt = new float[4];
             var shortAt = new float[4];
-            for (int i = 0; i < length.Length; i++)
+            for (int i = 0; i < length.Length; i += stride)
             {
                 if (_field.Density[i] < 0.5f) continue;
                 Vector3 p = _field.Position(i);

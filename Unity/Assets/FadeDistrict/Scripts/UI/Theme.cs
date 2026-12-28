@@ -12,7 +12,7 @@ namespace FadeDistrict
     {
         public static readonly Color Black = Hex(0x100E0D), Charcoal = Hex(0x1D1917), Seam = Hex(0x3A3128);
         public static readonly Color Gold = Hex(0xD2A44C), GoldLight = Hex(0xF4D488), GoldDark = Hex(0x8A6425);
-        public static readonly Color Red = Hex(0xB02A2C), Cream = Hex(0xF1E9D8), Soft = Hex(0xBFB4A0), Chrome = Hex(0x8C8A88);
+        public static readonly Color Red = Hex(0xB02A2C), Good = Hex(0x6FCB5A), Cream = Hex(0xF1E9D8), Soft = Hex(0xBFB4A0), Chrome = Hex(0x8C8A88);
 
         static Color Hex(int v) => new(((v >> 16) & 255) / 255f, ((v >> 8) & 255) / 255f, (v & 255) / 255f, 1f);
     }
@@ -60,6 +60,28 @@ namespace FadeDistrict
             foreach (var p in shape)
                 vh.AddVert(p, Color.Lerp(bottom, top, Mathf.InverseLerp(r.yMin, r.yMax, p.y)) * color, Vector2.zero);
             for (int i = 2; i < shape.Length; i++) vh.AddTriangle(n, n + i - 1, n + i);
+        }
+    }
+
+    /// <summary>A dial that fills clockwise from the top.</summary>
+    public class Ring : MaskableGraphic
+    {
+        float _value;
+        public float Value { set { if (!Mathf.Approximately(value, _value)) { _value = value; SetVerticesDirty(); } } }
+
+        protected override void OnPopulateMesh(VertexHelper vh)
+        {
+            vh.Clear();
+            var r = rectTransform.rect;
+            float outer = Mathf.Min(r.width, r.height) * 0.5f, inner = outer - 6f;
+            const int steps = 60;
+            Vector2 At(int i, float radius)
+            {
+                float a = Mathf.PI / 2f - i * Mathf.PI * 2f / steps;
+                return r.center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius;
+            }
+            for (int i = 0; i < steps; i++)
+                Strokes.Quad(vh, i < _value * steps ? color : Theme.Seam, At(i, inner), At(i, outer), At(i + 1, outer), At(i + 1, inner));
         }
     }
 

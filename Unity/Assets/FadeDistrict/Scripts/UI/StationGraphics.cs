@@ -124,10 +124,14 @@ namespace FadeDistrict
         {
             vh.Clear();
             var r = rectTransform.rect;
-            int count = Mathf.Max(1, Mathf.FloorToInt((r.width + 4f) / 6f + 0.3f));
-            float x = r.center.x - (count * 6f - 4f) * 0.5f;
-            for (int i = 0; i < count; i++, x += 6f)
-                Strokes.Quad(vh, color, new Vector2(x, r.yMin), new Vector2(x, r.yMax), new Vector2(x + 2f, r.yMax), new Vector2(x + 2f, r.yMin));
+            const int count = 5;
+            float pitch = r.width / (count - 0.4f), body = r.yMin + r.height * 0.45f;
+            for (int i = 0; i < count; i++)
+            {
+                float x = r.xMin + i * pitch;
+                Strokes.Quad(vh, color, new Vector2(x, body), new Vector2(x, r.yMax), new Vector2(x + pitch * 0.6f, r.yMax), new Vector2(x + pitch * 0.6f, body));
+            }
+            Strokes.Quad(vh, color, new Vector2(r.xMin, r.yMin), new Vector2(r.xMin, body), new Vector2(r.xMax, body), new Vector2(r.xMax - 0f, r.yMin));
         }
     }
 

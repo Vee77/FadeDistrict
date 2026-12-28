@@ -117,29 +117,67 @@ namespace FadeDistrict
             var who = _app.Customer.name;
             const float first = 102, step = 46;
             Choice(first, "CONTINUE", who + " is still in the chair", () => ShowHome(false), height: 42, lit: true);
-            Choice(first + step, "CAREER", $"Client {Career.Open + 1} of {Career.Levels.Length} is waiting", CareerPage, height: 42);
+            Choice(first + step, "CAREER", $"Client {Career.Open + 1} of {Career.Levels.Length} is waiting  ·  ${Profile.Cash:N0}", CareerPage, height: 42);
             Choice(first + step * 2, "PRACTICE", "Pick a cut, the barber talks you through it", PracticePage, height: 42);
             Choice(first + step * 3, "FREE CUT", "No rules. Cut whatever you like", () => _app.StartCut(GameMode.FreeCut, _app.CustomerIndex_, -1), height: 42);
             Choice(first + step * 4, "SETTINGS", "Sound, haptics, left hand", SettingsPage, height: 42);
         }
 
+        /// <summary>The career dashboard: what he has, what he owes, who is next and what Lou wants done.</summary>
         void CareerPage()
         {
-            NewPage("CAREER", $"{Career.PassStars} STARS OPENS THE NEXT CLIENT");
+            const float wide = 740, goalsX = 470;
+            var page = EmptyPage(0f, 0.55f);
             _shop.texture = _app.careerArt;            // where it starts: the run-down shop
+            Place(page, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(wide, 376));
+            Heading(page, "CAREER", 24, Bright, new Vector2(0.5f, 1), 0, 28);
+
+            Stat(0, "CASH", $"${Profile.Cash:N0}", Cream);
+            Stat(1, "SCHOOL DEBT", $"${Profile.Debt:N0}", new Color(1f, 0.45f, 0.42f));
+            Stat(2, "REPUTATION", $"★ {Profile.Reputation}", Bright);
+            Stat(3, "CLIENTS CUT", Profile.Clients.ToString(), Cream);
+
             for (int i = 0; i < Career.Levels.Length; i++)
             {
                 int level = i;
                 var (customer, style) = Career.Levels[i];
                 bool locked = i > Career.Open;
                 int stars = Career.Stars(i);
-                Choice(62 + i * 38, $"{i + 1}. {Customer.All[customer].name}  ·  {FadeStyle.All[style].name}".ToUpper(), "",
-                       () => _app.StartCareer(level), locked, 35, 0, 212);
-                var mark = Label(_page, locked ? "LOCKED" : stars == 0 ? "NEW" : new string('★', stars), 11,
-                                 locked ? Metal : Bright, TextAnchor.MiddleRight);
-                Place(mark.rectTransform, new Vector2(0, 1), new Vector2(212, -(62 + i * 38)), new Vector2(58, 35));
+                float y = 78 + i * 37;
+                Choice(y, $"{i + 1}. {Customer.All[customer].name}  ·  {FadeStyle.All[style].name}".ToUpper(), "",
+                       () => _app.StartCareer(level), locked, 34, 0, 290, lit: !locked && stars < Career.PassStars);
+                var mark = Label(page, locked ? "LOCKED" : stars == 0 ? "NEW" : new string('★', stars), 11,
+                                 locked ? Metal : Bright, TextAnchor.MiddleLeft);
+                Place(mark.rectTransform, new Vector2(0, 1), new Vector2(298, -y), new Vector2(80, 34));
             }
-            Choice(332, "BACK", "", HomePage, false, 30, 0, 90);
+
+            var card = Panel(page);
+            Place(card, new Vector2(0, 1), new Vector2(goalsX, -78), new Vector2(wide - goalsX, 172));
+            var head = Label(card, "LOU'S LIST", 14, Bright, TextAnchor.MiddleLeft, 1.6f, FontStyle.Bold);
+            Place(head.rectTransform, new Vector2(0, 1), new Vector2(16, -10), new Vector2(230, 20));
+            var goals = Profile.Goals;
+            for (int i = 0; i < goals.Length; i++)
+            {
+                var line = Label(card, (goals[i].done ? "✓  " : "○  ") + goals[i].what, 11,
+                                 goals[i].done ? Theme.Good : Cream, TextAnchor.MiddleLeft, 0.6f);
+                Place(line.rectTransform, new Vector2(0, 1), new Vector2(16, -42 - i * 28), new Vector2(240, 24));
+            }
+
+            bool can = Profile.Cash >= Profile.LoanPayment && Profile.Debt > 0;
+            Choice(260, $"PAY ${Profile.LoanPayment} ON THE LOAN", "", () => { Profile.PayLoan(); CareerPage(); }, !can, 36, goalsX, wide - goalsX);
+            var how = Label(page, $"{Career.PassStars} stars opens the next client.\nYou keep half of each cut, plus tips.", 10, Soft, TextAnchor.UpperLeft, 0.6f);
+            Place(how.rectTransform, new Vector2(0, 1), new Vector2(goalsX + 4, -302), new Vector2(wide - goalsX, 32));
+            Choice(340, "BACK", "", HomePage, false, 32, 0, 100);
+        }
+
+        void Stat(int slot, string name, string value, Color color)
+        {
+            var box = Panel(_page);
+            Place(box, new Vector2(0, 1), new Vector2(slot * 186, -32), new Vector2(182, 40));
+            var small = Label(box, name, 8, Soft, TextAnchor.MiddleCenter, 1.4f, FontStyle.Bold);
+            Place(small.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -4), new Vector2(170, 10));
+            var big = Label(box, value, 17, color, TextAnchor.MiddleCenter, 0.6f, FontStyle.Bold);
+            Place(big.rectTransform, new Vector2(0.5f, 0), new Vector2(0, 4), new Vector2(170, 21));
         }
 
         void PracticePage()

@@ -151,6 +151,7 @@ namespace FadeDistrict
         public void StartCareer(int level)
         {
             Career.Level = level;
+            Profile.OpenJob();
             var (customer, style) = Career.Levels[level];
             StartCut(GameMode.Career, customer, style);
         }
@@ -183,7 +184,17 @@ namespace FadeDistrict
             Report = Target.Judge(_columns, Time.time - _started);
             // only the job this client asked for counts towards the career
             if (Career.Mode == GameMode.Career && Career.Levels[Career.Level] == (CustomerIndex, TargetIndex))
+            {
                 Career.Record(Career.Level, Report.Stars);
+                Profile.PayJob(Report, Target.Style);
+            }
+        }
+
+        /// <summary>A quick look at how the cut stands, for the meter on screen. Every fifth cell is near enough.</summary>
+        public ScoreReport Glance()
+        {
+            _columns ??= TargetHaircut.SampleColumns(HeadCollider, Head.eyeY);
+            return Target.Judge(_columns, 0f, 5);
         }
 
         public void CloseReport() => Report = null;

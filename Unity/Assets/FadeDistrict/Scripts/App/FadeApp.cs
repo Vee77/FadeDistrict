@@ -168,6 +168,7 @@ namespace FadeDistrict
 
         public void StartCareer(int level)
         {
+            if (Profile.DayOver) { Ui.ShowDayReport(); return; }      // close the books before the next man sits down
             Career.Level = level;
             Profile.OpenJob();
             var (customer, style) = Career.Levels[level];

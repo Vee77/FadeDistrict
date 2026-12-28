@@ -131,7 +131,8 @@ namespace FadeDistrict
             var page = EmptyPage(0f, 0.55f);
             _shop.texture = _app.careerArt;            // where it starts: the run-down shop
             Place(page, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(wide, 376));
-            Heading(page, "CAREER", 24, Bright, new Vector2(0.5f, 1), 0, 28);
+            Heading(page, Profile.DayOver ? $"CAREER  ·  DAY {Profile.Day} DONE" : $"CAREER  ·  DAY {Profile.Day}  ·  {Profile.TodayCuts}/{Profile.DayLength}", 20, Bright, new Vector2(0.5f, 1), 0, 28)
+                .rectTransform.sizeDelta = new Vector2(500, 28);
 
             Stat(0, "CASH", $"${Profile.Cash:N0}", Cream);
             Stat(1, "SCHOOL DEBT", $"${Profile.Debt:N0}", new Color(1f, 0.45f, 0.42f));
@@ -176,6 +177,88 @@ namespace FadeDistrict
             Choice(260, $"PAY ${Profile.LoanPayment} ON THE LOAN", "", () => { Profile.PayLoan(); CareerPage(); }, !can, 36, goalsX, wide - goalsX);
             Choice(302, "EQUIPMENT STORE", "", StorePage, false, 36, goalsX, wide - goalsX);
             Choice(340, "BACK", "", HomePage, false, 32, 0, 100);
+        }
+
+        public void ShowDayReport()
+        {
+            CloseSplash();
+            ShowHome(true);
+            DayPage();
+        }
+
+        /// <summary>The books at the end of a work day. Only money that really moved is listed.</summary>
+        void DayPage()
+        {
+            const float wide = 740, card = 240;
+            var page = EmptyPage(0f, 0.65f);
+            _shop.texture = _app.careerArt;
+            Place(page, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(wide, 376));
+            var top = new Vector2(0.5f, 1);
+            Heading(page, "END OF DAY REPORT", 26, Bright, top, 0, 30).rectTransform.sizeDelta = new Vector2(500, 30);
+            Heading(page, $"DAY {Profile.Day}  ·  CHAPTER 1: FRESH OUT OF SCHOOL", 10, Cream, top, -32, 14).rectTransform.sizeDelta = new Vector2(500, 14);
+
+            var earned = Book(0, "TODAY'S EARNINGS");
+            Entry(earned, 0, "Haircuts", $"{Profile.TodayCuts} / {Profile.DayLength}", Cream);
+            Entry(earned, 1, "Clients paid", $"${Profile.TodayCharged}", Cream);
+            Entry(earned, 2, "The shop keeps", $"-${Profile.TodayCharged - Profile.TodayShare}", new Color(1f, 0.45f, 0.42f));
+            Entry(earned, 3, "Your tips", $"+${Profile.TodayTips}", Theme.Good);
+            Total(earned, "YOU MADE", $"${Profile.TodayMade}", Theme.Good);
+
+            var money = Book(1, "YOUR MONEY");
+            Entry(money, 0, "Reputation today", $"+{Profile.TodayRep}", Bright);
+            Entry(money, 1, "Five-star cuts today", Profile.TodayFiveStars.ToString(), Bright);
+            Entry(money, 2, "Paid on the loan", $"${Profile.TodayLoan}", Cream);
+            Entry(money, 3, "School debt left", $"${Profile.Debt:N0}", new Color(1f, 0.45f, 0.42f));
+            Total(money, "CASH", $"${Profile.Cash:N0}", Cream);
+
+            var list = Book(2, "LOU'S LIST");
+            var goals = Profile.Goals;
+            for (int i = 0; i < goals.Length; i++)
+            {
+                var line = Label(list, (goals[i].done ? "✓  " : "○  ") + goals[i].what, 10,
+                                 goals[i].done ? Theme.Good : Cream, TextAnchor.MiddleLeft, 0.4f);
+                Place(line.rectTransform, new Vector2(0, 1), new Vector2(14, -38 - i * 28), new Vector2(card - 20, 24));
+            }
+
+            var lou = Panel(page);
+            Place(lou, new Vector2(0, 1), new Vector2(0, -236), new Vector2(wide, 52));
+            string says = Profile.TodayFiveStars >= 3 ? "Sharp work today. People are going to start asking for you by name."
+                        : Profile.TodayLoan > 0 ? "Good. Chip at that debt while the money's still in your pocket."
+                        : "You got through the day. Clean up those blends and the tips will follow.";
+            var words = Label(lou, $"\"{says}\"\n<color=#F4D488>- LOU</color>", 12, Cream, TextAnchor.MiddleCenter, 0.4f);
+            Stretch(words.rectTransform);
+
+            bool can = Profile.Cash >= Profile.LoanPayment && Profile.Debt > 0;
+            Choice(304, $"PAY ${Profile.LoanPayment} ON THE LOAN", "", () => { Profile.PayLoan(); DayPage(); }, !can, 40, 0, card);
+            Choice(304, "CAREER BOARD", "", CareerPage, false, 40, card + 10, card);
+            Choice(304, "NEXT DAY", "", () => { Profile.NextDay(); CareerOnward(); }, false, 40, (card + 10) * 2, card, lit: true);
+        }
+
+        RectTransform Book(int column, string title)
+        {
+            var box = Panel(_page);
+            Place(box, new Vector2(0, 1), new Vector2(column * 250, -54), new Vector2(240, 174));
+            var head = Label(box, title, 12, Bright, TextAnchor.MiddleLeft, 1.4f, FontStyle.Bold);
+            Place(head.rectTransform, new Vector2(0, 1), new Vector2(14, -10), new Vector2(214, 18));
+            return box;
+        }
+
+        void Entry(RectTransform box, int row, string what, string value, Color color)
+        {
+            var name = Label(box, what, 11, Soft, TextAnchor.MiddleLeft, 0.4f);
+            Place(name.rectTransform, new Vector2(0, 1), new Vector2(14, -36 - row * 23), new Vector2(150, 20));
+            var amount = Label(box, value, 12, color, TextAnchor.MiddleRight, 0.4f, FontStyle.Bold);
+            Place(amount.rectTransform, new Vector2(1, 1), new Vector2(-14, -36 - row * 23), new Vector2(90, 20));
+        }
+
+        void Total(RectTransform box, string what, string value, Color color)
+        {
+            var rule = Block(box, Rule);
+            Place(rule, new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(212, 1.5f));
+            var name = Label(box, what, 13, Cream, TextAnchor.MiddleLeft, 1.2f, FontStyle.Bold);
+            Place(name.rectTransform, new Vector2(0, 0), new Vector2(14, 10), new Vector2(130, 26));
+            var amount = Label(box, value, 20, color, TextAnchor.MiddleRight, 0.4f, FontStyle.Bold);
+            Place(amount.rectTransform, new Vector2(1, 0), new Vector2(-14, 10), new Vector2(110, 26));
         }
 
         void Stat(int slot, string name, string value, Color color)

@@ -114,8 +114,8 @@ namespace FadeDistrict
             _coachBar = Block(track, Theme.Red);
             _coachBar.anchorMin = Vector2.zero; _coachBar.anchorMax = new Vector2(0, 1); _coachBar.pivot = new Vector2(0, 0.5f);
             _coachBar.offsetMin = _coachBar.offsetMax = Vector2.zero;
-            Framed(_coach, "<", new Vector2(0, 0.5f), new Vector2(6, 2), new Vector2(34, 34), () => _app.CoachGo(_app.Coach.Index - 1));
-            Framed(_coach, ">", new Vector2(1, 0.5f), new Vector2(-6, 2), new Vector2(34, 34), CoachNext);
+            Arrow(new Vector2(0, 0.5f), 6, -1, () => _app.CoachGo(_app.Coach.Index - 1));
+            Arrow(new Vector2(1, 0.5f), -6, 1, CoachNext);
 
             // the barber calls out each finished step in big letters, with a little two-note chime
             _pop = Label(_safe, "", 30, Cream, TextAnchor.MiddleCenter, 1f, FontStyle.Bold);
@@ -133,6 +133,19 @@ namespace FadeDistrict
             _tag.GetComponent<Image>().raycastTarget = false;
             _tagText = Label(_tag, "", 11, Coal, TextAnchor.MiddleCenter, 0f, FontStyle.Bold);
             Stretch(_tagText.rectTransform);
+        }
+
+        /// <summary>A step button on the coach's bar, with a drawn chevron rather than a typed "&lt;".</summary>
+        void Arrow(Vector2 side, float x, float way, System.Action run)
+        {
+            var (fill, label) = Framed(_coach, "", side, new Vector2(x, 2), new Vector2(34, 34), run);
+            Destroy(label.gameObject);
+            var icon = Rect("chevron", fill.transform).gameObject.AddComponent<Strokes>();
+            icon.paths = new[] { new[] { new Vector2(12f - 4f * way, 4f), new Vector2(12f + 5f * way, 12f), new Vector2(12f - 4f * way, 20f) } };
+            icon.weight = 3.2f;
+            icon.color = Bright;
+            icon.raycastTarget = false;
+            Place(icon.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(20, 20));
         }
 
         static AudioClip Chime()
@@ -189,7 +202,7 @@ namespace FadeDistrict
             _coachTitle.text = coach.Finished ? (step.Everywhere ? "CLEAN BUZZ" : "FADE DONE") : $"{coach.Index + 1}/{coach.Steps.Count}  {step.name}";
             _coachTitle.color = flash ? Theme.Red : Cream;
             _coachHint.text = !coach.Finished ? step.say
-                            : _app.TargetIndex == FadeStyle.Buzz && Career.Mode == GameMode.Practice ? "Tap > for your first fade" : "Tap > to see your score";
+                            : _app.TargetIndex == FadeStyle.Buzz && Career.Mode == GameMode.Practice ? "Tap the arrow for your first fade" : "Tap the arrow to see your score";
             if (flash && !slip)
             {
                 // drops in a size up, then settles
@@ -415,14 +428,15 @@ namespace FadeDistrict
             Framed(_results, "KEEP CUTTING", top, new Vector2(0, -268), new Vector2(160, 30), () => { _app.CloseReport(); _app.ShowMistakes = false; });
             var onward = Framed(_results, "HOME", top, new Vector2(0, -304), new Vector2(160, 30), () =>
             {
-                if (NextClientOpen) CareerOnward();
+                if (NextClientOpen || Profile.DayOver && Career.Mode == GameMode.Career) CareerOnward();
                 else ShowHome(true);
             });
             _refresh.Add(() =>
             {
-                onward.label.text = NextClientOpen ? "NEXT CLIENT" : "HOME";
-                onward.fill.Lit = NextClientOpen;
-                onward.label.color = NextClientOpen ? Coal : Cream;
+                bool report = Profile.DayOver && Career.Mode == GameMode.Career;
+                onward.label.text = report ? "DAY REPORT" : NextClientOpen ? "NEXT CLIENT" : "HOME";
+                onward.fill.Lit = report || NextClientOpen;
+                onward.label.color = report || NextClientOpen ? Coal : Cream;
             });
             _results.gameObject.SetActive(false);
         }
@@ -461,6 +475,7 @@ namespace FadeDistrict
         /// <summary>Straight to the next client; if he is still locked, show the list that says why.</summary>
         void CareerOnward()
         {
+            if (Profile.DayOver) { ShowDayReport(); return; }
             if (NextClientOpen) { _app.StartCareer(Career.Level + 1); return; }
             ShowCareer();
         }

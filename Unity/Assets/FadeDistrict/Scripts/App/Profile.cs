@@ -41,6 +41,26 @@ namespace FadeDistrict
             return true;
         }
 
+        // The work day: five paid clients, then the books are closed. Counted by jobs, not by the clock.
+        public const int DayLength = 5;
+        public static int Day => Get("day", 1);
+        public static int TodayCuts => Get("dCuts", 0);
+        public static int TodayCharged => Get("dCharged", 0);      // what the clients paid for the cuts
+        public static int TodayShare => Get("dPay", 0);            // his half of it
+        public static int TodayTips => Get("dTips", 0);
+        public static int TodayRep => Get("dRep", 0);
+        public static int TodayFiveStars => Get("dFive", 0);
+        public static int TodayLoan => Get("dLoan", 0);
+        public static int TodayMade => TodayShare + TodayTips;
+        public static bool DayOver => TodayCuts >= DayLength;
+
+        public static void NextDay()
+        {
+            Set("day", Day + 1);
+            foreach (var key in new[] { "dCuts", "dCharged", "dPay", "dTips", "dRep", "dFive", "dLoan" }) Set(key, 0);
+            Save();
+        }
+
         /// <summary>A client has just sat down: this job has not been paid for yet.</summary>
         public static void OpenJob() => Set("job", 1);
 
@@ -58,6 +78,12 @@ namespace FadeDistrict
             Set("rep", Reputation + report.rep);
             Set("clients", Clients + 1);
             if (report.Stars >= 5) Set("five", FiveStars + 1);
+            Set("dCuts", TodayCuts + 1);
+            Set("dCharged", TodayCharged + price);
+            Set("dPay", TodayShare + report.pay);
+            Set("dTips", TodayTips + report.tip2);
+            Set("dRep", TodayRep + report.rep);
+            if (report.Stars >= 5) Set("dFive", TodayFiveStars + 1);
             if (!FadeApp.Testing) PlayerPrefs.Save();
             return true;
         }
@@ -68,6 +94,7 @@ namespace FadeDistrict
             int paid = Mathf.Min(LoanPayment, Debt);
             Set("cash", Cash - paid);
             Set("debt", Debt - paid);
+            Set("dLoan", TodayLoan + paid);
             if (!FadeApp.Testing) PlayerPrefs.Save();
             return true;
         }

@@ -98,6 +98,7 @@ namespace FadeDistrict
             Money();
             Charging();
             yield return Store();
+            yield return WorkDay();
             yield return Tools();
             yield return Eyes();
 
@@ -458,6 +459,27 @@ namespace FadeDistrict
             Check("shop: a refund locks it and restore brings it back", gone && again.Owned.FullGame, "");
             Check("today: nothing is limited or locked in the game", new Monetization(new MonetizationConfig(), new MemoryStore()).CanOpenChapter(6)
                   && !new MonetizationConfig().Enforce, "");
+        }
+
+        IEnumerator WorkDay()
+        {
+            Profile.NextDay();
+            int day = Profile.Day, cash = Profile.Cash;
+            for (int i = 0; i < Profile.DayLength; i++)
+            {
+                Profile.OpenJob();
+                Profile.PayJob(new ScoreReport { overall = i < 3 ? 95 : 70 }, FadeStyle.All[1]);
+            }
+            Check("day: five paid cuts end it, and the books add up",
+                  Profile.DayOver && Profile.TodayMade == Profile.Cash - cash && Profile.TodayCharged == 5 * 36 && Profile.TodayFiveStars == 3,
+                  $"made {Profile.TodayMade}, cash up {Profile.Cash - cash}, charged {Profile.TodayCharged}");
+            _app.Ui.ShowHome(false);
+            _app.StartCareer(0);                 // must show the report instead of seating anyone
+            Check("day: the report comes before the next client", _app.Ui.HomeOpen, $"day {Profile.Day}");
+            yield return Shot("44_day_report", 40f, 8f, 0.70f);
+            Profile.NextDay();
+            Check("day: the next one starts empty", !Profile.DayOver && Profile.Day == day + 1 && Profile.TodayMade == 0, $"day {Profile.Day}");
+            _app.Ui.ShowHome(false);
         }
 
         IEnumerator Store()

@@ -94,3 +94,20 @@ Added 2026-12-28 (CC0, MakeHuman system asset pack): young African, middle-aged 
 - `docs/references/shop_bundles_screen.webp`: owner's ChatGPT art for bundles (game money, later).
 - `docs/references/shop_decor_screen.webp`: owner's ChatGPT art for shop decor (later). Use our own jersey number, not 23.
 - `docs/references/event_customer_complaint.webp`: owner's ChatGPT art for a complaint event (fix, discount or end).
+- `docs/references/shop_walls_screen.webp`: owner's ChatGPT art for wall styles (no controller button hints on a phone).
+- `docs/references/competition_registration.webp`: owner's ChatGPT art for a fade competition (game money only).
+- `docs/references/competition_results.webp`: owner's ChatGPT art for competition results.
+- `docs/references/shop_furniture_screen.webp`: owner's ChatGPT art for the furniture shop page.
+- `docs/references/returning_customer.webp`: owner's ChatGPT art for a returning regular's loyalty bonus.
+- `docs/references/customize_chair_screen.webp`: owner's ChatGPT art for the chair customizer.
+- `docs/references/customize_shop_theme_screen.webp`: owner's ChatGPT art for shop themes.
+- `docs/references/portfolio_screen.webp`: owner's ChatGPT art for a portfolio of your own cuts.
+- `docs/references/daily_challenges.webp`: owner's ChatGPT art for daily challenges (bonuses, never a play limit).
+- `docs/references/customize_lighting_screen.webp`: owner's ChatGPT art for shop lighting options.
+- `docs/references/career_statistics_screen.webp`: owner's ChatGPT art for career statistics.
+- `docs/references/customize_neon_screen.webp`: owner's ChatGPT art for neon signs (leave out the brass knuckles icon).
+- `docs/references/graduation_certificate.webp`: owner's ChatGPT art for the barber school graduation (career opening).
+- `docs/references/customize_extras_screen.webp`: owner's ChatGPT art for shop extras.
+- `docs/references/customize_exterior_screen.webp`: owner's ChatGPT art for the shop front.
+- `docs/references/grand_opening.webp`: owner's ChatGPT art for opening your first shop.
+- `ArtSource/icon_owner.webp`: the app icon, owner's ChatGPT art (chosen 2026-12-27).

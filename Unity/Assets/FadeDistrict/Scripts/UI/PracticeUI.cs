@@ -313,8 +313,8 @@ namespace FadeDistrict
             int row = 0;
             void Item(string name, Action run, Func<bool> on = null) => TextRow(_menu, row++, 114, name, run, on);
             Item("HOME", () => ShowHome(true));
-            Item("NEXT CUT", () => { NextTarget(); ShowMenu(false); });
-            Item("NEXT CUSTOMER", () => { if (Career.Mode != GameMode.Career) _app.NextCustomer(); });
+            Item("NEXT CUT", () => { ShowMenu(false); if (Career.Mode == GameMode.Career) CareerOnward(); else NextTarget(); });
+            Item("NEXT CUSTOMER", () => { ShowMenu(false); if (Career.Mode == GameMode.Career) CareerOnward(); else _app.NextCustomer(); });
             Item("RESET", () => { _app.ResetHaircut(); ShowMenu(false); });
             Item("LENGTH MAP", () => { _app.ShowLengthMap = !_app.ShowLengthMap; _app.ShowMistakes = false; }, () => _app.ShowLengthMap);
             Item("SOUND", () => _app.Feedback.Sound = !_app.Feedback.Sound, () => _app.Feedback.Sound);
@@ -402,13 +402,13 @@ namespace FadeDistrict
             Framed(_results, "KEEP CUTTING", top, new Vector2(0, -268), new Vector2(160, 30), () => { _app.CloseReport(); _app.ShowMistakes = false; });
             var onward = Framed(_results, "HOME", top, new Vector2(0, -304), new Vector2(160, 30), () =>
             {
-                if (CareerPassed) _app.StartCareer(Career.Level + 1);
+                if (NextClientOpen) CareerOnward();
                 else ShowHome(true);
             });
             _refresh.Add(() =>
             {
-                onward.label.text = CareerPassed ? "NEXT CLIENT" : "HOME";
-                onward.fill.color = CareerPassed ? Burnt : Coal;
+                onward.label.text = NextClientOpen ? "NEXT CLIENT" : "HOME";
+                onward.fill.color = NextClientOpen ? Burnt : Coal;
             });
             _results.gameObject.SetActive(false);
         }
@@ -441,8 +441,16 @@ namespace FadeDistrict
             _compare.gameObject.SetActive(true);
         }
 
-        bool CareerPassed => Career.Mode == GameMode.Career && _app.Report != null && _app.Report.Stars >= Career.PassStars
-                             && Career.Level + 1 < Career.Levels.Length;
+        /// <summary>The client after this one has been earned, by this cut or an earlier one.</summary>
+        static bool NextClientOpen => Career.Mode == GameMode.Career && Career.Level < Career.Open;
+
+        /// <summary>Straight to the next client; if he is still locked, show the list that says why.</summary>
+        void CareerOnward()
+        {
+            if (NextClientOpen) { _app.StartCareer(Career.Level + 1); return; }
+            ShowHome(true);
+            CareerPage();
+        }
 
         void NextTarget()
         {

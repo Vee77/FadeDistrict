@@ -346,6 +346,15 @@ The goal is to make Fade District the most satisfying and authentic mobile barbe
 Fade District — Learn the craft. Master the fade. Own the district.
 
 ---
-## Added 2026-12-27: free-to-play plan
-See `BRIEF_4_MONETIZATION.md` and `FADE_DISTRICT_MONETIZATION.md`. Six chapters (1 Fresh Out of School, 2 The Hustle free;
-3 Your Own Keys, 4 Building the Crew, 5 City Famous, 6 The Empire paid). Nothing is charged or limited until the owner approves.
+## Added 2026-12-27: revised strategy (`BRIEF_5_MONETIZATION.md`)
+Free unlimited play, every chapter free, ads between career cuts, $6.99 once to remove them. Where the text above
+disagrees, this wins. Chapters are milestones; replay comes from reusable systems, not scripted missions.
+
+Order of work:
+1. Cutting feel and realistic results.
+2. More haircut styles (taper, drop, burst) and fair scoring for them.
+3. Random walk-in appointments with requests, personalities, returning customers and variable tips.
+4. Career money and progression: chair rent (chapter 2), expenses, milestones, daily challenges, portfolio.
+5. Equipment, then shop ownership, employees and customization.
+6. Performance on the phone.
+7. Ads, then the Remove Ads purchase.

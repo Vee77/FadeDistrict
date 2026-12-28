@@ -40,6 +40,8 @@ namespace FadeDistrict
         public string LastDone { get; private set; }
         const string FirstDone = "fd.firstDone";           // the first cut ever is an easy buzz
         float _measureAt;
+        public int Slips { get; private set; }              // the screen warns when this goes up
+        public int Ruined { get; private set; }             // sampled cells cut shorter than he asked for
 
         GraphicsBuffer _low, _high;
         System.Collections.Generic.List<int[]> _columns;
@@ -68,7 +70,18 @@ namespace FadeDistrict
             Coach = Target == null ? null : new FadeCoach(Target.Style, Field, Head.eyeY);
             if (Coach == null) return;
             while (!Coach.Finished && Coach.Advance()) { }        // skip what is already cut
+            Ruined = CountRuined();
             PickStepTool();
+        }
+
+        const int SlipCells = 20;       // a stray touch is forgiven, a real gouge is not
+
+        int CountRuined()
+        {
+            int n = 0;
+            for (int i = 0; i < Field.Length.Length; i += 7)
+                if (Field.Density[i] >= 0.5f && Field.Length[i] < Target.Low[i] - 0.0015f) n++;
+            return n;
         }
 
         public void CoachGo(int index)
@@ -97,7 +110,8 @@ namespace FadeDistrict
 
         void RunCoach()
         {
-            Clipper.Limited = Coaching && !Clipper.Settings.trimmer && !Coach.Current.Everywhere;
+            // a paying client gets no safety net: go over the line and it stays cut
+            Clipper.Limited = Coaching && Career.Mode != GameMode.Career && !Clipper.Settings.trimmer && !Coach.Current.Everywhere;
             if (Clipper.Limited)
             {
                 Clipper.Ceiling = Head.eyeY + Coach.Current.height;
@@ -105,6 +119,9 @@ namespace FadeDistrict
             }
             if (!Coaching || Clipper.IsDown || Time.unscaledTime < _measureAt) return;
             _measureAt = Time.unscaledTime + 0.25f;
+            int ruined = CountRuined();
+            if (ruined > Ruined + SlipCells) Slips++;
+            if (ruined > Ruined + SlipCells || ruined < Ruined) Ruined = ruined;     // it goes back down on undo
             Coach.Measure();
             var finishing = Coach.Current;
             if (!Coach.Advance()) return;

@@ -175,8 +175,26 @@ namespace FadeDistrict
                 if (field.Length[i] >= before[i]) continue;
                 if (field.Position(i).y > clipper.Ceiling + 0.0045f) above++; else below++;
             }
-            Check("coach: the clipper cannot cut above the line", above == 0 && below > 100, $"above {above} below {below}");
+            Check("coach: in practice the clipper cannot cut above the line", above == 0 && below > 100, $"above {above} below {below}");
             field.Undo();
+
+            // on a paying job nothing holds the clipper back, and going too short is called out
+            var mode = Career.Mode;
+            Career.Mode = GameMode.Career;
+            _app.SelectTarget(1);
+            _app.CoachGo(3);
+            yield return null;
+            Check("career: nothing stops the clipper at the line", !clipper.Limited, $"limited {clipper.Limited}");
+            int slips = _app.Slips;
+            field.BeginStroke();
+            var gouge = new CutStamp { centre = new Vector3(0.08f, eye + 0.07f, 0f), normal = Vector3.right, across = Vector3.forward, along = Vector3.up, halfWidth = 0.03f, halfDepth = 0.03f, length = 0.0005f };
+            field.Apply(gouge, out _, out _);
+            field.EndStroke();
+            yield return new WaitForSecondsRealtime(0.6f);
+            Check("career: taking off too much is called out", _app.Slips > slips, $"ruined {_app.Ruined}");
+            yield return Shot("32_too_short", 90f, 4f, 0.70f);
+            field.Undo();
+            Career.Mode = mode;
 
             _app.SelectTarget(1);
             coach = _app.Coach;

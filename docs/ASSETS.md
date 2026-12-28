@@ -66,3 +66,4 @@ Added 2026-12-28 (CC0, MakeHuman system asset pack): young African, middle-aged 
 - `docs/references/training_screen.webp`: owner's ChatGPT art for the later staff training screen.
 - `docs/references/customers_screen_2.webp`: second version of the customers screen.
 - `docs/references/upgrades_screen.webp`: owner's ChatGPT art for the later upgrades and expansion screen.
+- `docs/references/customization_screen_2.webp`: customization and branding in one screen.

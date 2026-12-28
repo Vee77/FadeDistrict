@@ -22,6 +22,8 @@ namespace FadeDistrict
         RectTransform _coach, _coachBar, _tag;
         Text _coachTitle, _coachHint, _tagText, _pop;
         AudioSource _chime;
+        int _slips;
+        float _slipUntil;
         float _flash;
         int _advances;
         RectTransform _job, _safe, _tools, _refs, _actions, _menu, _rail, _lever, _large, _results, _compare, _stats;
@@ -170,12 +172,25 @@ namespace FadeDistrict
                 _flash = Time.unscaledTime + 1.8f;
                 if (_app.Feedback.Sound) _chime.Play();
             }
+            if (_slips != _app.Slips)
+            {
+                _slips = _app.Slips;
+                _slipUntil = Time.unscaledTime + 1.8f;
+            }
+            bool slip = Time.unscaledTime < _slipUntil;
+            if (slip)
+            {
+                _pop.gameObject.SetActive(true);
+                _pop.text = "TOO SHORT!";
+                _pop.rectTransform.localScale = Vector3.one;
+                _pop.color = new Color(0.95f, 0.22f, 0.18f, Mathf.Clamp01((_slipUntil - Time.unscaledTime) * 3f));
+            }
             bool flash = Time.unscaledTime < _flash;
             _coachTitle.text = coach.Finished ? (step.Everywhere ? "CLEAN BUZZ" : "FADE DONE") : $"{coach.Index + 1}/{coach.Steps.Count}  {step.name}";
             _coachTitle.color = flash ? Theme.Red : Cream;
             _coachHint.text = !coach.Finished ? step.say
                             : _app.TargetIndex == FadeStyle.Buzz && Career.Mode == GameMode.Practice ? "Tap > for your first fade" : "Tap > to see your score";
-            if (flash)
+            if (flash && !slip)
             {
                 // drops in a size up, then settles
                 float since = 1.8f - (_flash - Time.unscaledTime);

@@ -189,6 +189,7 @@ namespace FadeDistrict
         public void ResetHaircut()
         {
             Field.ResetHaircut();
+            BrushedHim = false;
             if (Clippings) Clippings.Clear();
             if (Coach != null) CoachGo(0);
             Report = null;
@@ -205,7 +206,7 @@ namespace FadeDistrict
             if (Career.Mode == GameMode.Career && Career.Levels[Career.Level] == (CustomerIndex, TargetIndex))
             {
                 Career.Record(Career.Level, Report.Stars);
-                Profile.PayJob(Report, Target.Style);
+                Profile.PayJob(Report, Target.Style, BrushedHim);
             }
         }
 
@@ -231,6 +232,7 @@ namespace FadeDistrict
 
         /// <summary>The neck brush is in hand instead of a blade.</summary>
         public bool Brushing;
+        public bool BrushedHim { get; private set; }      // at least once on this cut
         public Clippings Clippings { get; private set; }
         public MeshCollider CapeCollider { get; private set; }
         public Vector3 BrushAt, BrushNormal;
@@ -253,6 +255,7 @@ namespace FadeDistrict
             BrushNormal = normal;
             _brushed = point;
             _brushedAt = Time.unscaledTime;
+            if (step.magnitude > 0.001f) BrushedHim = true;
             Clippings.Brush(point, step, 0.030f);
             if (step != Vector3.zero) Feedback.Brushed(step.magnitude / Mathf.Max(Time.unscaledDeltaTime, 0.004f) * 2.5f);
         }

@@ -334,8 +334,8 @@ namespace FadeDistrict
                 var cost = Label(box, item.price == 0 ? "" : item.Owned ? "OWNED" : $"${item.price}", 16, Cream, TextAnchor.MiddleCenter, 0.6f, FontStyle.Bold);
                 Place(cost.rectTransform, top, new Vector2(0, -170), new Vector2(card - 6, 20));
 
-                bool affordable = item.Owned || Profile.Cash >= item.price;
-                var (plate, label) = Framed(box, item.InUse ? "IN USE" : item.Owned ? "EQUIP" : affordable ? "BUY" : "NEED CASH",
+                bool affordable = item.Owned || item.Sold && Profile.Cash >= item.price;
+                var (plate, label) = Framed(box, item.InUse ? "IN USE" : item.Owned ? "EQUIP" : !item.Sold ? $"CH. {item.chapter}" : affordable ? "BUY" : "NEED CASH",
                                             top, new Vector2(0, -196), new Vector2(row ? card - 12 : card - 40, 30),
                                             () => { if (item.Take()) { _app.ApplyGear(); StorePage(); } });
                 plate.Lit = !item.InUse && affordable;
@@ -366,8 +366,8 @@ namespace FadeDistrict
                 Place(name.rectTransform, top, new Vector2(0, -67), new Vector2(card, 10));
                 var perk = Label(box, item.perk, 8, Soft, TextAnchor.MiddleCenter);
                 Place(perk.rectTransform, top, new Vector2(0, -77), new Vector2(card, 10));
-                bool affordable = item.Owned || Profile.Cash >= item.price;
-                var (plate, label) = Framed(box, item.InUse ? "IN USE" : item.Owned ? "EQUIP" : $"${item.price:N0}",
+                bool affordable = item.Owned || item.Sold && Profile.Cash >= item.price;
+                var (plate, label) = Framed(box, item.InUse ? "IN USE" : item.Owned ? "EQUIP" : !item.Sold ? $"CH. {item.chapter}" : $"${item.price:N0}",
                                             top, new Vector2(0, -90), new Vector2(card - 12, 22),
                                             () => { if (item.Take()) { _app.ApplyGear(); StorePage(); } });
                 plate.Lit = !item.InUse && affordable;

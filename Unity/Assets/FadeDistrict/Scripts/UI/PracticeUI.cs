@@ -202,7 +202,8 @@ namespace FadeDistrict
             _coachTitle.text = coach.Finished ? (step.Everywhere ? "CLEAN BUZZ" : "FADE DONE") : $"{coach.Index + 1}/{coach.Steps.Count}  {step.name}";
             _coachTitle.color = flash ? Theme.Red : Cream;
             _coachHint.text = !coach.Finished ? step.say
-                            : _app.TargetIndex == FadeStyle.Buzz && Career.Mode == GameMode.Practice ? "Tap the arrow for your first fade" : "Tap the arrow to see your score";
+                            : _app.TargetIndex == FadeStyle.Buzz && Career.Mode == GameMode.Practice ? "Tap the arrow for your first fade"
+                            : Career.Mode == GameMode.Career && !_app.BrushedHim ? "Brush him off for a bigger tip, then tap the arrow" : "Tap the arrow to see your score";
             if (flash && !slip)
             {
                 // drops in a size up, then settles

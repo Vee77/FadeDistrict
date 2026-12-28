@@ -9,7 +9,7 @@ namespace FadeDistrict
     /// </summary>
     public static class Profile
     {
-        public const int StartCash = 250, StartDebt = 8500, LoanPayment = 50;
+        public const int StartCash = 250, StartDebt = 8500, LoanPayment = 50, BrushLeast = 2;
 
         static readonly Dictionary<string, int> _test = new();
 
@@ -65,12 +65,15 @@ namespace FadeDistrict
         public static void OpenJob() => Set("job", 1);
 
         /// <summary>Half the price of the cut (the shop keeps the rest), a tip for good work, and a name for it.</summary>
-        public static bool PayJob(ScoreReport report, FadeStyle style)
+        public static bool PayJob(ScoreReport report, FadeStyle style, bool brushed = false)
         {
             if (Get("job", 1) == 0 || report.Stars < Career.PassStars) return false;
             int price = style.buzzMm > 0f ? 24 : 36;
             report.pay = price / 2;
             report.tip2 = (report.Stars >= 5 ? 12 : report.Stars == 4 ? 6 : 0) + Gear.TipBonus;
+            // a man brushed off before he stands up tips a quarter more, and never less than two dollars
+            report.brush = brushed ? Mathf.Max(BrushLeast, Mathf.RoundToInt(report.tip2 * 0.25f)) : 0;
+            report.tip2 += report.brush;
             report.rep = report.Stars >= 5 ? 12 : report.Stars == 4 ? 7 : 4;
             Set("job", 0);
             Set("cash", Cash + report.pay + report.tip2);

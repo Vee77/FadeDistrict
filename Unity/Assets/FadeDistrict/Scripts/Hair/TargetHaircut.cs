@@ -38,6 +38,7 @@ namespace FadeDistrict
         public float longShare, shortShare, seconds;
         public string tip;
         public int pay, tip2, rep;                // what a career job earned: commission, tip, reputation
+        public int brush;                         // the part of the tip that came from brushing him off
         public int Stars => overall >= 90 ? 5 : overall >= 78 ? 4 : overall >= 62 ? 3 : overall >= 45 ? 2 : 1;
     }
 

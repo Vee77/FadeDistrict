@@ -69,3 +69,5 @@ Added 2026-12-28 (CC0, MakeHuman system asset pack): young African, middle-aged 
 - `docs/references/customization_screen_2.webp`: customization and branding in one screen.
 - `docs/references/end_of_day_screen.webp`: owner's ChatGPT art for an end of day report.
 - `docs/references/daily_limit_screen.webp`: owner's ChatGPT art for the daily limit screen.
+- `docs/references/chapters_screen.webp`: owner's ChatGPT art for the six-chapter screen.
+- `docs/references/shop_customization_v3.webp`: owner's ChatGPT art for shop customization (chapter 3 on).

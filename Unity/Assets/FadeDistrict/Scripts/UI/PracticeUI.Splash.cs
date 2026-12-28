@@ -104,7 +104,7 @@ namespace FadeDistrict
             _splashJob.text = $"{_app.Customer.name.ToUpper()}  ·  {(_app.Target == null ? "" : _app.Target.Style.name.ToUpper())}";
             _splashScore.text = $"{report.overall} / 100";
             _splashParts.text = report.pay > 0
-                ? $"<color=#6FCB5A>+${report.pay} CUT   +${report.tip2} TIP</color>    <color=#F4D488>+{report.rep} REP</color>"
+                ? $"<color=#6FCB5A>+${report.pay} CUT   +${report.tip2} TIP</color>{(report.brush > 0 ? $" (${report.brush} BRUSH)" : "")}    <color=#F4D488>+{report.rep} REP</color>"
                 : $"LENGTH {report.accuracy}    BLEND {report.blend}    SYMMETRY {report.symmetry}";
             _continue.text = Profile.DayOver ? "END THE DAY" : NextClientOpen ? "NEXT CLIENT" : "CONTINUE";
             for (int i = 0; i < _splashStars.Length; i++) _splashStars[i].color = i < report.Stars ? Gold : new Color(0.24f, 0.21f, 0.19f);

@@ -99,6 +99,7 @@ namespace FadeDistrict
             Charging();
             yield return Store();
             yield return WorkDay();
+            Economy();
             yield return Tools();
             yield return Eyes();
 
@@ -484,6 +485,43 @@ namespace FadeDistrict
             Profile.NextDay();
             Check("day: the next one starts empty", !Profile.DayOver && Profile.Day == day + 1 && Profile.TodayMade == 0, $"day {Profile.Day}");
             _app.Ui.ShowHome(false);
+        }
+
+        void Economy()
+        {
+            var good = new ScoreReport { overall = 82 };
+            var brushed = new ScoreReport { overall = 82 };
+            Profile.OpenJob(); Profile.PayJob(good, FadeStyle.All[1]);
+            Profile.OpenJob(); Profile.PayJob(brushed, FadeStyle.All[1], true);
+            Check("brush: a brushed-off client tips more", brushed.brush >= Profile.BrushLeast && brushed.tip2 == good.tip2 + brushed.brush,
+                  $"tip {good.tip2} against {brushed.tip2}");
+            Check("money: later chapters' gear is not on sale yet", !System.Array.Find(Gear.All, g => g.chapter > Career.Chapter).Sold, "");
+
+            // a steady four-star barber who brushes: buy chapter one, cheapest first, and pay $500 off the loan
+            var wanted = new System.Collections.Generic.List<Gear>(Gear.All);
+            wanted.RemoveAll(g => g.price == 0 || g.chapter > 1);
+            wanted.Sort((a, b) => a.price.CompareTo(b.price));
+            var tips = new System.Collections.Generic.Dictionary<Gear.Kind, int>();
+            int cash = Profile.StartCash, loan = 500, days = 0, next = 0, first = 0, last = 0, longest = 0;
+            while ((next < wanted.Count || loan > 0) && days < 200)
+            {
+                days++;
+                int tip = 6;
+                foreach (var t in tips.Values) tip += t;
+                cash += Profile.DayLength * (18 + tip + Mathf.Max(Profile.BrushLeast, Mathf.RoundToInt(tip * 0.25f)));
+                while (next < wanted.Count && cash >= wanted[next].price)
+                {
+                    var g = wanted[next++];
+                    cash -= g.price;
+                    tips[g.kind] = Mathf.Max(g.tip, tips.TryGetValue(g.kind, out var had) ? had : 0);
+                    if (first == 0) first = days;
+                    longest = Mathf.Max(longest, days - last);
+                    last = days;
+                }
+                if (next >= wanted.Count) { int pay = Mathf.Min(cash, loan); cash -= pay; loan -= pay; }
+            }
+            Check("money: something new on day one, then never more than 5 days apart", first == 1 && longest <= 5, $"first day {first}, longest wait {longest}");
+            Check("money: chapter one takes about three work weeks", days >= 14 && days <= 30, $"{days} days, {days * Profile.DayLength} haircuts");
         }
 
         IEnumerator Store()

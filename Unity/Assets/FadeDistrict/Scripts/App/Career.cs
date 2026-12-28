@@ -8,6 +8,7 @@ namespace FadeDistrict
     public static class Career
     {
         public const int PassStars = 3;
+        public const int Chapter = 1;          // the only one built so far
         /// <summary>Who sits down (index into Customer.All) and what they ask for (index into FadeStyle.All).</summary>
         public static readonly (int customer, int style)[] Levels =
         {
